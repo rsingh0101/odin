@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "pack": "security",
+  "title": "Security",
+  "version": "2026.11.1",
+  "concepts": [
+    {
+      "id": "sec.cia", "title": "The CIA triad", "tier": 1,
+      "plain": "Confidentiality means only the right people see data, integrity means it is not secretly changed, and availability means it works when needed.",
+      "why": "Every security decision protects one or more of these three.",
+      "how": ["Encryption supports confidentiality; hashes and signatures support integrity; backups and redundancy support availability.", "Controls often trade one against another.", "Ask which of the three an incident harmed."],
+      "related": ["sec.crypto", "sec.leastpriv"],
+      "check": {"q": "A ransomware attack mostly harms which part of the triad?", "a": "Availability (and often confidentiality if data is stolen)."}
+    },
+    {
+      "id": "sec.crypto", "title": "Symmetric vs asymmetric encryption", "tier": 1,
+      "plain": "Symmetric encryption uses one shared secret key and is fast. Asymmetric uses a public key to lock and a private key to unlock (or to sign), which solves sharing keys.",
+      "why": "Almost all secure communication combines both.",
+      "how": ["Real systems use asymmetric methods to agree on a key, then symmetric encryption for the data.", "Never invent your own crypto; use vetted libraries and algorithms such as AES-GCM.", "Protecting and rotating keys matters more than the algorithm."],
+      "gotchas": ["A strong algorithm with a leaked key protects nothing."],
+      "related": ["sec.tls", "linux.ssh"],
+      "check": {"q": "Why combine asymmetric and symmetric encryption?", "a": "Asymmetric safely shares a key; symmetric then encrypts the data quickly."}
+    },
+    {
+      "id": "sec.hashing", "title": "Hashing and passwords", "tier": 1,
+      "plain": "A hash turns any data into a fixed fingerprint that cannot be reversed. For passwords, use slow, salted hashes such as Argon2, bcrypt or scrypt.",
+      "why": "It decides whether a stolen password database is a disaster or an inconvenience.",
+      "how": ["A salt is a random value added per password so identical passwords hash differently.", "Fast hashes like MD5 or plain SHA-256 are too quick to guess against.", "Hashes also check file integrity, such as downloaded installers."],
+      "gotchas": ["Hashing is not encryption: you cannot get the original back, by design."],
+      "related": ["sec.authn"],
+      "check": {"q": "Why not store passwords with plain SHA-256?", "a": "It is so fast that attackers can try billions of guesses per second."}
+    },
+    {
+      "id": "sec.tls", "title": "TLS and certificates", "tier": 1,
+      "plain": "TLS encrypts web traffic and proves the server's identity using a certificate signed by a trusted authority (CA).",
+      "why": "It protects logins and data on every connection.",
+      "how": ["In the handshake, the server shows its certificate, both sides agree on keys, then traffic is encrypted.", "Certificates expire; automate renewal, for example with ACME and Let's Encrypt.", "mTLS makes both sides prove identity, common between services."],
+      "try": "openssl s_client -connect example.com:443 -servername example.com",
+      "gotchas": ["Turning off certificate checks 'to make it work' removes all protection."],
+      "related": ["sec.crypto", "linux.networking"],
+      "check": {"q": "What does a certificate prove?", "a": "That the public key belongs to the named server, vouched for by a trusted CA."}
+    },
+    {
+      "id": "sec.authn", "title": "Authentication vs authorization, MFA", "tier": 1, "volatile": true,
+      "plain": "Authentication checks who you are; authorization checks what you may do. Multi-factor authentication (MFA) adds a second proof.",
+      "why": "Mixing them up leads to access-control bugs, among the most common serious web flaws.",
+      "how": ["Phishing-resistant factors (passkeys, security keys) beat SMS codes.", "Check authorization on the server for every request, not only in the interface.", "Log sign-ins and failures."],
+      "related": ["sec.oauth", "aws.iam"],
+      "check": {"q": "User is logged in but opens another user's record by changing an ID in the URL. Which control failed?", "a": "Authorization (access control)."}
+    },
+    {
+      "id": "sec.oauth", "title": "OAuth 2.0, OIDC, SAML", "tier": 2,
+      "plain": "OAuth 2.0 lets an app act for you without your password. OpenID Connect (OIDC) adds who logged in. SAML is an older XML-based single sign-on used in companies.",
+      "why": "Nearly every 'Sign in with ...' and API login uses one of them.",
+      "how": ["For browser and mobile apps, use the authorization code flow with PKCE.", "Access tokens are short-lived; refresh tokens renew them.", "Match redirect URIs exactly."],
+      "gotchas": ["OAuth alone is about access, not identity; use OIDC to learn who the user is."],
+      "related": ["sec.jwt", "sec.authn"],
+      "check": {"q": "What does OIDC add to OAuth 2.0?", "a": "Identity: a standard way to learn who signed in."}
+    },
+    {
+      "id": "sec.jwt", "title": "JWT pitfalls", "tier": 2,
+      "plain": "A JWT is a signed bundle of claims such as user ID and expiry. Anyone can read it; the signature proves it was not changed.",
+      "why": "Mistakes with JWTs have caused real account takeovers.",
+      "how": ["Do not put secrets inside; the contents are only encoded, not encrypted.", "Verify the signature, issuer, audience and expiry, and fix the allowed algorithm.", "Use short expiry times, since early revocation is hard."],
+      "gotchas": ["Accepting the 'none' algorithm, or letting the token pick its own, has led to breaches."],
+      "related": ["sec.oauth"],
+      "check": {"q": "Is a JWT's payload secret?", "a": "No; it is readable by anyone who has the token."}
+    },
+    {
+      "id": "sec.owasp", "title": "Common web attacks", "tier": 1, "volatile": true,
+      "plain": "Injection runs untrusted input as code or SQL. XSS plants an attacker's script in a page. CSRF tricks a logged-in browser into an action. SSRF tricks a server into calling internal URLs.",
+      "why": "These recurring patterns cause most web breaches.",
+      "how": ["Stop injection with parameterised queries.", "Stop XSS by escaping output and setting a Content-Security-Policy.", "Stop CSRF with SameSite cookies and tokens; stop SSRF with allow-lists and blocking cloud metadata addresses."],
+      "gotchas": ["The OWASP Top 10 list is revised from time to time; check the current edition."],
+      "related": ["sec.authn", "sec.secrets"],
+      "check": {"q": "Best defence against SQL injection?", "a": "Parameterised queries, never string-built SQL."}
+    },
+    {
+      "id": "sec.leastpriv", "title": "Least privilege and zero trust", "tier": 1,
+      "plain": "Give each person and program only the access they need, for only as long as needed. Zero trust means never trusting by network location: verify every request.",
+      "why": "It limits what any single mistake or break-in can reach.",
+      "how": ["Start with no access and add what is required.", "Prefer short-lived, automatically expiring credentials.", "Segment networks and check identity on every call, even inside the network."],
+      "related": ["aws.iam", "k8s.rbac", "linux.users"],
+      "check": {"q": "What does 'least privilege' mean?", "a": "Only the minimum access needed, for only as long as needed."}
+    },
+    {
+      "id": "sec.secrets", "title": "Secrets management", "tier": 1,
+      "plain": "Secrets are passwords, keys and tokens. Keep them out of code and images, and store them in a dedicated secrets manager.",
+      "why": "Leaked secrets are a leading cause of breaches.",
+      "how": ["Use environment variables or a manager such as AWS Secrets Manager, Google Secret Manager or Vault.", "Rotate secrets regularly and immediately after any leak.", "Scan code and history for secrets in CI."],
+      "gotchas": ["Secrets in container images or Git history live on in copies forever."],
+      "related": ["git.ignore-secrets", "k8s.config"],
+      "check": {"q": "A secret is leaked. What first?", "a": "Revoke and rotate it."}
+    },
+    {
+      "id": "sec.supplychain", "title": "Software supply chain", "tier": 2, "volatile": true,
+      "plain": "Your app is mostly other people's code. Supply-chain attacks poison that code or the way it is built.",
+      "why": "One bad dependency can compromise every project that uses it.",
+      "how": ["Pin dependencies and review updates; use lock files.", "An SBOM is an ingredient list of your software; signing (for example with Sigstore) proves who built it.", "Scan dependencies and record build provenance (SLSA)."],
+      "related": ["py.envs", "linux.packages"],
+      "check": {"q": "What is an SBOM?", "a": "A software bill of materials: a list of components inside a piece of software."}
+    },
+    {
+      "id": "sec.containers", "title": "Container security basics", "tier": 2,
+      "plain": "Containers share the host's kernel, so harden them: run as non-root, use minimal images, keep filesystems read-only, and avoid privileged mode.",
+      "why": "It keeps an app compromise from becoming a host or cluster compromise.",
+      "how": ["Use small, trusted base images and rebuild often.", "Drop capabilities and set a read-only root filesystem where possible.", "Scan images for known flaws in CI."],
+      "gotchas": ["A privileged container is almost the same as root on the host."],
+      "related": ["linux.containers", "k8s.rbac"],
+      "check": {"q": "Why avoid privileged containers?", "a": "They can access the host almost like root."}
+    },
+    {
+      "id": "sec.vulns", "title": "Vulnerabilities: CVE, CVSS, KEV", "tier": 2, "volatile": true,
+      "plain": "A CVE is a public ID for a known flaw, CVSS scores its severity from 0 to 10, and the CISA KEV list names flaws already being exploited.",
+      "why": "Fixing what attackers actually use beats chasing every high score.",
+      "how": ["Fix KEV-listed and internet-facing issues first.", "Severity alone is not priority: exposure and reachability matter too.", "Automated patching beats heroic effort."],
+      "related": ["sec.supplychain", "sec.containers"],
+      "check": {"q": "Which list shows flaws known to be exploited?", "a": "CISA's Known Exploited Vulnerabilities (KEV) catalog."}
+    }
+  ]
+}

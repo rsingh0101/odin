@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "pack": "go",
+  "title": "Go",
+  "version": "2026.11.1",
+  "concepts": [
+    {
+      "id": "go.basics", "title": "Go in one page", "tier": 1,
+      "plain": "Go is a compiled language that builds one self-contained program file, with fast builds and built-in tools for formatting, testing and dependencies.",
+      "why": "Simple deployment and fast compile times are why so much cloud tooling is written in Go.",
+      "how": ["go.mod names your module and lists its dependencies.", "go build, go test, go vet and gofmt come with the language.", "Capitalised names are public; lowercase names are private to the package."],
+      "try": "go mod init example.com/app && go test ./...",
+      "gotchas": ["Unused variables and imports are compile errors."],
+      "related": ["go.zero"],
+      "check": {"q": "How does Go decide if a name is public?", "a": "If it starts with a capital letter."}
+    },
+    {
+      "id": "go.zero", "title": "Zero values and :=", "tier": 1,
+      "plain": "Every variable starts with a safe default (0, false, empty string, nil), and := declares and assigns in one step.",
+      "why": "Knowing the defaults avoids many initialisation bugs.",
+      "how": ["var n int is 0; var s string is empty; pointers, maps and slices default to nil.", "x := 5 works only inside functions.", "A nil slice can be appended to; a nil map cannot be written to."],
+      "try": "var n int; s := \"hi\"",
+      "gotchas": ["Using := inside an if or loop can create a new variable that hides the outer one."],
+      "related": ["go.maps", "go.slices"],
+      "check": {"q": "What is the zero value of a string?", "a": "The empty string."}
+    },
+    {
+      "id": "go.slices", "title": "Slices", "tier": 1,
+      "plain": "A slice is a small window onto an underlying array: a pointer, a length and a capacity.",
+      "why": "Slices are everywhere, and their sharing rules cause classic bugs.",
+      "how": ["append reuses the array if there is room, otherwise allocates a bigger one.", "Slicing shares memory with the original.", "make([]T, 0, n) preallocates room for n items."],
+      "try": "s := make([]int, 0, 10); s = append(s, 1)",
+      "gotchas": ["Two slices can silently modify the same data; use copy() when you need independence."],
+      "related": ["go.maps", "go.zero"],
+      "check": {"q": "Why can changing one slice change another?", "a": "Both may share the same underlying array."}
+    },
+    {
+      "id": "go.maps", "title": "Maps", "tier": 1,
+      "plain": "A map stores key-value pairs with fast lookup; iteration order is random.",
+      "why": "Maps are the standard lookup table and have sharp edges around nil and concurrency.",
+      "how": ["Reading a missing key gives the zero value; use v, ok := m[k] to tell them apart.", "A nil map can be read, but writing to it panics.", "Maps are not safe for concurrent writes."],
+      "try": "m := map[string]int{}; v, ok := m[\"a\"]",
+      "gotchas": ["Two goroutines writing to one map crash the program; guard it with a mutex or use sync.Map."],
+      "related": ["go.sync", "go.zero"],
+      "check": {"q": "How do you tell a missing key from a stored zero?", "a": "Use the second return value: v, ok := m[k]."}
+    },
+    {
+      "id": "go.structs", "title": "Structs, methods, pointers", "tier": 1,
+      "plain": "A struct groups fields and methods attach functions to a type. A pointer receiver can change the original; a value receiver works on a copy.",
+      "why": "Choosing the receiver type decides whether a method can modify state.",
+      "how": ["Use pointer receivers when the method changes state or the struct is large.", "Be consistent: use the same kind for all methods of a type.", "Embedding one struct in another reuses its fields and methods instead of inheritance."],
+      "try": "func (c *Counter) Inc() { c.n++ }",
+      "gotchas": ["A value receiver modifies only a copy, so the change disappears."],
+      "related": ["go.interfaces"],
+      "check": {"q": "Method must change the struct. Which receiver?", "a": "A pointer receiver."}
+    },
+    {
+      "id": "go.interfaces", "title": "Interfaces", "tier": 1,
+      "plain": "An interface lists methods; any type that has them satisfies it automatically, without declaring it.",
+      "why": "It gives flexible, testable code without inheritance.",
+      "how": ["Keep interfaces small and define them where they are used.", "Accept interfaces, return concrete types.", "The empty interface (any) accepts anything but gives up type checking."],
+      "try": "type Reader interface { Read(p []byte) (int, error) }",
+      "gotchas": ["An interface holding a nil pointer is not itself nil, which causes surprising != nil results."],
+      "related": ["go.structs", "go.errors"],
+      "check": {"q": "How does a type satisfy an interface in Go?", "a": "Implicitly, by having all the required methods."}
+    },
+    {
+      "id": "go.errors", "title": "Errors as values", "tier": 1,
+      "plain": "Functions that can fail return an error as the last value, and you check it right away.",
+      "why": "Errors become normal data you can wrap, inspect and handle explicitly.",
+      "how": ["if err != nil { return err }", "Add context with fmt.Errorf(\"loading config: %w\", err).", "errors.Is and errors.As look inside wrapped errors."],
+      "try": "if err != nil { return fmt.Errorf(\"read: %w\", err) }",
+      "gotchas": ["Ignoring an error with _ hides failures; do it only when truly safe."],
+      "related": ["go.defer", "go.interfaces"],
+      "check": {"q": "What does %w do in fmt.Errorf?", "a": "Wraps the original error so errors.Is and errors.As can still find it."}
+    },
+    {
+      "id": "go.goroutines", "title": "Goroutines", "tier": 1,
+      "plain": "A goroutine is a lightweight thread managed by Go's runtime; start one with go f().",
+      "why": "Cheap concurrency is Go's headline feature for servers and tools.",
+      "how": ["Thousands are fine; each starts with a tiny stack.", "When main returns, all goroutines end.", "A goroutine blocked forever is a leak."],
+      "try": "go func() { work() }()",
+      "gotchas": ["Before Go 1.22, loop variables were shared between iterations; newer versions give each iteration its own copy."],
+      "related": ["go.channels", "go.sync"],
+      "check": {"q": "What happens to goroutines when main exits?", "a": "They are stopped immediately."}
+    },
+    {
+      "id": "go.channels", "title": "Channels and select", "tier": 1,
+      "plain": "A channel passes values between goroutines safely. select waits on several channels at once.",
+      "why": "They let goroutines coordinate without sharing memory directly.",
+      "how": ["Unbuffered channels make sender and receiver meet; buffered ones queue values.", "The sender closes a channel to signal 'no more values'.", "Receiving from a closed channel returns zero values immediately."],
+      "try": "ch := make(chan int); go func(){ ch <- 1 }(); v := <-ch",
+      "gotchas": ["Sending on a closed channel panics."],
+      "related": ["go.goroutines", "go.context"],
+      "check": {"q": "Who should close a channel?", "a": "The sender, never the receiver."}
+    },
+    {
+      "id": "go.sync", "title": "Shared data: sync and the race detector", "tier": 2,
+      "plain": "When goroutines share data, protect it with a Mutex, use atomic operations, or pass it through channels.",
+      "why": "Unsynchronised access causes rare, hard-to-reproduce bugs.",
+      "how": ["sync.WaitGroup waits for a group of goroutines to finish.", "go test -race finds unsafe concurrent access.", "Prefer passing ownership over sharing where practical."],
+      "try": "go test -race ./...",
+      "gotchas": ["Copying a struct that contains a Mutex copies its lock state; pass a pointer."],
+      "related": ["go.maps", "go.goroutines"],
+      "check": {"q": "Which flag finds data races in tests?", "a": "-race."}
+    },
+    {
+      "id": "go.context", "title": "context: cancellation and timeouts", "tier": 2,
+      "plain": "A context carries a deadline or cancel signal through a chain of calls so work can stop early.",
+      "why": "It prevents abandoned requests from wasting resources.",
+      "how": ["context.WithTimeout(ctx, 2*time.Second) sets a deadline.", "Pass ctx as the first parameter; do not store it in a struct.", "Always call the returned cancel function, usually with defer."],
+      "try": "ctx, cancel := context.WithTimeout(ctx, 2*time.Second); defer cancel()",
+      "gotchas": ["Ignoring ctx.Done() in long loops means cancellation has no effect."],
+      "related": ["go.channels", "go.defer"],
+      "check": {"q": "Why defer cancel()?", "a": "To release the context's resources even if the work finishes early."}
+    },
+    {
+      "id": "go.defer", "title": "defer, panic, recover", "tier": 2,
+      "plain": "defer schedules a call to run when the function ends; panic stops normal flow for unrecoverable bugs; recover can catch it.",
+      "why": "defer is how Go guarantees cleanup.",
+      "how": ["Deferred calls run last-in, first-out.", "Use defer for closing files and unlocking mutexes.", "Return errors for expected problems; reserve panic for programmer mistakes."],
+      "try": "f, err := os.Open(p); if err == nil { defer f.Close() }",
+      "gotchas": ["defer inside a loop waits until the whole function ends, which can hold many resources open."],
+      "related": ["go.errors", "go.context"],
+      "check": {"q": "In what order do deferred calls run?", "a": "Last in, first out."}
+    }
+  ]
+}

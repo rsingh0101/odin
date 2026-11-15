@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "pack": "gcp",
+  "title": "Google Cloud",
+  "version": "2026.11.1",
+  "concepts": [
+    {
+      "id": "gcp.hierarchy", "title": "Organization, folders, projects", "tier": 1,
+      "plain": "Google Cloud groups resources into projects. Projects sit in folders under an organization, and policies flow downward.",
+      "why": "The hierarchy decides where billing, permissions and guardrails are applied.",
+      "how": ["A project is the basic unit for billing, enabled APIs and permissions.", "Enable only the APIs you use in each project.", "Organization policies set guardrails, for example blocking external IP addresses."],
+      "try": "gcloud projects list",
+      "gotchas": ["Granting a role high in the tree gives access to everything below it."],
+      "related": ["gcp.iam"],
+      "check": {"q": "What is the basic unit for billing and APIs?", "a": "The project."}
+    },
+    {
+      "id": "gcp.iam", "title": "IAM: roles and service accounts", "tier": 1,
+      "plain": "You grant access by binding a principal (user, group or service account) to a role on a resource. A role is a bundle of permissions.",
+      "why": "Careful roles keep access small and auditable.",
+      "how": ["Prefer predefined or custom roles over the broad basic roles (Owner, Editor, Viewer).", "Allow policies inherit down the hierarchy; deny policies can block access.", "A service account is an identity for a program; avoid downloadable keys and attach the account to the workload instead."],
+      "try": "gcloud projects get-iam-policy PROJECT_ID",
+      "gotchas": ["Long-lived service-account key files are a top cause of leaked access."],
+      "related": ["aws.iam", "sec.leastpriv"],
+      "check": {"q": "What is safer than a service-account key file?", "a": "Attaching a service account to the workload, or using workload identity."}
+    },
+    {
+      "id": "gcp.vpc", "title": "VPC: a global network", "tier": 1,
+      "plain": "A Google Cloud VPC spans all regions. Subnets belong to one region, and firewall rules apply across the network by tag or service account.",
+      "why": "It differs from AWS, where a VPC lives in one Region.",
+      "how": ["Use custom-mode subnets for production so you control the address ranges.", "Private Google Access lets VMs without external IPs reach Google APIs.", "Cloud NAT gives private VMs outbound internet access."],
+      "gotchas": ["Overlapping address ranges make later peering or VPN connections painful."],
+      "related": ["aws.vpc", "linux.networking"],
+      "check": {"q": "How does a GCP VPC differ from an AWS VPC in scope?", "a": "A GCP VPC is global; an AWS VPC is regional."}
+    },
+    {
+      "id": "gcp.compute", "title": "Compute Engine", "tier": 1,
+      "plain": "Compute Engine runs virtual machines from images, with managed instance groups for autoscaling and automatic repair.",
+      "why": "It is the base for workloads that need full control of the machine.",
+      "how": ["Spot VMs are cheap but can be stopped at any time.", "Committed use discounts lower the price for steady usage.", "Managed instance groups replace unhealthy VMs automatically."],
+      "related": ["aws.ec2"],
+      "check": {"q": "What replaces unhealthy VMs automatically?", "a": "A managed instance group with health checks."}
+    },
+    {
+      "id": "gcp.storage", "title": "Cloud Storage", "tier": 1,
+      "plain": "Cloud Storage keeps objects in buckets, with classes (Standard, Nearline, Coldline, Archive) priced by how often you read the data.",
+      "why": "Matching class to access pattern cuts cost.",
+      "how": ["Uniform bucket-level access manages permissions through IAM only.", "Lifecycle rules move or delete old objects.", "Location can be regional, dual-region or multi-region."],
+      "related": ["aws.s3"],
+      "check": {"q": "Which class suits data read once a year?", "a": "Archive (or Coldline), the cheapest to store."}
+    },
+    {
+      "id": "gcp.runtimes", "title": "Cloud Run, GKE or functions?", "tier": 1, "volatile": true,
+      "plain": "Cloud Run runs containers without servers to manage and scales to zero. GKE is managed Kubernetes for complex needs. Cloud Run functions run small event-driven code.",
+      "why": "Choosing the simplest runtime that fits saves effort and money.",
+      "how": ["Start with Cloud Run unless you need Kubernetes features.", "Cloud Run bills for usage time and scales to zero when idle.", "Cloud Run functions is the current name of what was called Cloud Functions."],
+      "gotchas": ["Service names and branding change; confirm in the current docs."],
+      "related": ["gcp.gke", "aws.serverless"],
+      "check": {"q": "Which option scales to zero and runs your container?", "a": "Cloud Run."}
+    },
+    {
+      "id": "gcp.gke", "title": "GKE", "tier": 1, "volatile": true,
+      "plain": "Google runs the Kubernetes control plane for you. In Autopilot mode it also manages the machines; in Standard mode you manage the node pools.",
+      "why": "It removes much of the work of running Kubernetes.",
+      "how": ["Workload Identity gives pods Google credentials without key files.", "Release channels control how fast clusters upgrade.", "Autopilot enforces secure defaults and restricts some privileged options."],
+      "related": ["k8s.architecture", "gcp.runtimes"],
+      "check": {"q": "What lets a pod use Google credentials without key files?", "a": "Workload Identity."}
+    },
+    {
+      "id": "gcp.pubsub", "title": "Pub/Sub", "tier": 2,
+      "plain": "A global messaging service: publishers send to topics, and subscribers receive messages through subscriptions.",
+      "why": "It decouples producers from consumers and absorbs traffic bursts.",
+      "how": ["Delivery is at least once, so duplicates are possible.", "Subscribers can pull messages or receive them by push.", "Dead-letter topics catch messages that keep failing."],
+      "gotchas": ["Make handlers idempotent (safe to run twice)."],
+      "related": ["aws.messaging"],
+      "check": {"q": "Can Pub/Sub deliver a message twice?", "a": "Yes; delivery is at least once."}
+    },
+    {
+      "id": "gcp.bigquery", "title": "BigQuery", "tier": 2,
+      "plain": "BigQuery is a serverless data warehouse: you load data and run SQL while Google handles the machines.",
+      "why": "It makes large-scale analysis cheap to start, but costs follow how much data you scan.",
+      "how": ["On-demand pricing charges by data scanned; reserved capacity is the alternative.", "Partition and cluster tables so queries scan less.", "Select only the columns you need."],
+      "gotchas": ["SELECT * on a wide table can be very expensive."],
+      "check": {"q": "How do you cut BigQuery cost per query?", "a": "Scan less: partition and cluster tables and select only needed columns."}
+    },
+    {
+      "id": "gcp.databases", "title": "Which database?", "tier": 2,
+      "plain": "Cloud SQL is managed MySQL, PostgreSQL or SQL Server. Spanner is relational at global scale. Firestore is a document database for apps. Bigtable holds huge key-value or time-series data.",
+      "why": "Picking the right engine early avoids painful migrations.",
+      "how": ["Cloud SQL for ordinary relational apps.", "Spanner when you need strong consistency across regions.", "Bigtable for very high write rates and analytics."],
+      "related": ["aws.databases"],
+      "check": {"q": "Which service gives relational data at global scale?", "a": "Spanner."}
+    },
+    {
+      "id": "gcp.ops", "title": "Cloud Logging, Monitoring, Audit Logs", "tier": 1,
+      "plain": "Logging collects logs, Monitoring tracks metrics and alerts, and Audit Logs record who did what.",
+      "why": "They are how you find problems and prove what changed.",
+      "how": ["Admin activity audit logs are on by default.", "Log-based metrics turn log patterns into alertable numbers.", "Alerting policies notify when a metric crosses a threshold."],
+      "related": ["aws.observability"],
+      "check": {"q": "Where do you see who changed a resource?", "a": "Cloud Audit Logs."}
+    }
+  ]
+}

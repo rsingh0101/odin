@@ -1,0 +1,48 @@
+package com.example.odin.di
+
+import android.content.Context
+import androidx.room.Room
+import com.example.odin.core.database.CurriculumDao
+import com.example.odin.core.database.OdinDatabase
+import com.example.odin.core.database.ProgressDao
+import com.example.odin.core.database.UpdatesDao
+import com.example.odin.core.database.SourcesDao
+import com.example.odin.core.database.ChatDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideOdinDatabase(
+        @ApplicationContext context: Context
+    ): OdinDatabase {
+        return Room.databaseBuilder(
+            context,
+            OdinDatabase::class.java,
+            "odin_database"
+        ).fallbackToDestructiveMigration().build()
+    }
+
+    @Provides
+    fun provideCurriculumDao(db: OdinDatabase): CurriculumDao = db.curriculumDao()
+
+    @Provides
+    fun provideProgressDao(db: OdinDatabase): ProgressDao = db.progressDao()
+
+    @Provides
+    fun provideUpdatesDao(db: OdinDatabase): UpdatesDao = db.updatesDao()
+
+    @Provides
+    fun provideSourcesDao(db: OdinDatabase): SourcesDao = db.sourcesDao()
+
+    @Provides
+    fun provideChatDao(db: OdinDatabase): ChatDao = db.chatDao()
+}

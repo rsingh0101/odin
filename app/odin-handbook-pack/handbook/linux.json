@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "pack": "linux",
+  "title": "Linux",
+  "version": "2026.11.1",
+  "concepts": [
+    {
+      "id": "linux.files", "title": "Everything is a file: the directory tree", "tier": 1,
+      "plain": "Linux shows disks, devices and even running programs as files in one tree that starts at / (the root).",
+      "why": "Once you know where things live, you can find settings, logs and data on any Linux machine.",
+      "how": ["/etc holds settings, /var/log holds logs, /home holds user files, /tmp is scratch space.", "/usr holds installed programs.", "/proc and /sys are live views of the kernel (the core of the OS), not real files on disk."],
+      "try": "ls -l /etc | head; head /proc/cpuinfo",
+      "gotchas": ["Names are case-sensitive: Notes.txt and notes.txt are different files."],
+      "related": ["linux.permissions", "linux.disks"],
+      "check": {"q": "Where do you look first for a service's logs?", "a": "/var/log, or journalctl for systemd services."}
+    },
+    {
+      "id": "linux.permissions", "title": "Permissions", "tier": 1,
+      "plain": "Every file has an owner, a group and three permissions (read, write, execute) for the owner, the group and everyone else.",
+      "why": "Wrong permissions cause most 'permission denied' errors and many security holes.",
+      "how": ["rwxr-xr-- reads as owner, group, others, in that order.", "chmod changes permissions; chown changes the owner.", "Numbers add up: r=4, w=2, x=1, so 755 means rwxr-xr-x.", "A directory needs x before you can enter it."],
+      "try": "ls -l file; chmod 640 file",
+      "gotchas": ["chmod 777 hides the real problem by removing all protection; find out who should own the file instead."],
+      "related": ["linux.users", "linux.files"],
+      "check": {"q": "What does chmod 640 allow?", "a": "Owner can read and write, group can read, everyone else gets nothing."}
+    },
+    {
+      "id": "linux.users", "title": "Users, groups and sudo", "tier": 1,
+      "plain": "Each person or service runs as a user, groups bundle users, and sudo lets an allowed user run one command as root (the all-powerful admin).",
+      "why": "Giving programs only the power they need limits the damage from mistakes and attacks.",
+      "how": ["Users are listed in /etc/passwd and groups in /etc/group.", "Edit sudo rules with visudo; they live in /etc/sudoers.", "Run each service as its own non-root user."],
+      "try": "id; sudo -l",
+      "gotchas": ["Membership of the docker group is effectively root access."],
+      "related": ["linux.permissions", "sec.leastpriv"],
+      "check": {"q": "Why run a web server as its own user?", "a": "If it is hacked, the attacker only gets that user's limited access, not root."}
+    },
+    {
+      "id": "linux.processes", "title": "Processes and signals", "tier": 1,
+      "plain": "A process is a running program with an ID (PID). Signals are short messages sent to a process, such as 'please stop'.",
+      "why": "Inspecting and stopping processes is the core of fixing a slow or stuck machine.",
+      "how": ["ps aux or top shows what is running.", "SIGTERM (15) asks a process to exit cleanly; SIGKILL (9) forces it with no cleanup.", "A zombie is a finished process whose parent has not yet collected its result."],
+      "try": "ps aux --sort=-%mem | head; kill -TERM <pid>",
+      "gotchas": ["Try SIGTERM first; SIGKILL can leave locks and half-written files behind."],
+      "related": ["linux.systemd", "linux.memory"],
+      "check": {"q": "Difference between kill -15 and kill -9?", "a": "15 asks politely and allows cleanup; 9 ends the process immediately with no cleanup."}
+    },
+    {
+      "id": "linux.pipes", "title": "Pipes and redirection", "tier": 1,
+      "plain": "Every program reads from standard input and writes to standard output and standard error; the shell can connect them together.",
+      "why": "Chaining small tools lets you answer questions about logs and data in a single line.",
+      "how": ["cmd1 | cmd2 feeds the output of one into the next.", "> overwrites a file, >> appends, 2> captures errors, 2>&1 merges errors into normal output.", "grep, sort, uniq, awk and sed are the usual building blocks."],
+      "try": "journalctl -u ssh | grep -i failed | sort | uniq -c | sort -nr | head",
+      "gotchas": ["Redirecting to a file you are also reading from (cmd < f > f) empties it first."],
+      "related": ["linux.processes"],
+      "check": {"q": "What does 2>&1 do?", "a": "Sends error output to the same place as normal output."}
+    },
+    {
+      "id": "linux.packages", "title": "Package managers", "tier": 1,
+      "plain": "A package manager installs, updates and removes software, with its dependencies, from trusted online sources called repositories.",
+      "why": "It is the safe, repeatable way to put software on a server.",
+      "how": ["Debian and Ubuntu use apt, Fedora and RHEL use dnf, Alpine uses apk.", "Packages are signed so the system can tell they were not altered.", "Refresh the package lists first, then upgrade."],
+      "try": "apt update && apt list --upgradable",
+      "gotchas": ["curl ... | sudo bash runs unchecked code as root."],
+      "related": ["sec.supplychain"],
+      "check": {"q": "Why prefer the package manager over downloading a binary?", "a": "It verifies signatures, handles dependencies and gives you a clean way to update and remove."}
+    },
+    {
+      "id": "linux.systemd", "title": "systemd and services", "tier": 1,
+      "plain": "systemd starts the system and keeps services (background programs) running, restarting them if they fail.",
+      "why": "Almost every server task, from starting a database to reading its logs, goes through it.",
+      "how": ["A unit file describes how to run one service.", "systemctl start, stop, enable and status control it; enable means start at boot.", "journalctl -u name shows that service's logs."],
+      "try": "systemctl status ssh; journalctl -u ssh -n 50",
+      "gotchas": ["After editing a unit file, run systemctl daemon-reload or the change is ignored."],
+      "related": ["linux.processes", "linux.boot"],
+      "check": {"q": "What does systemctl enable do?", "a": "Makes the service start automatically at boot; it does not start it right now."}
+    },
+    {
+      "id": "linux.boot", "title": "How a machine boots", "tier": 2,
+      "plain": "Firmware starts a bootloader, the bootloader loads the kernel (the OS core), and the kernel starts the first program, usually systemd.",
+      "why": "When a server will not start, knowing the stage that failed tells you where to look.",
+      "how": ["Firmware (UEFI) finds the bootloader, such as GRUB.", "The kernel mounts the root filesystem, often via a temporary one called initramfs.", "systemd then starts services in dependency order."],
+      "try": "systemd-analyze blame | head",
+      "gotchas": ["A bad line in /etc/fstab can stop boot; recovery mode lets you fix it."],
+      "related": ["linux.systemd", "linux.disks"],
+      "check": {"q": "Which program starts first after the kernel?", "a": "The init system, usually systemd (process ID 1)."}
+    },
+    {
+      "id": "linux.networking", "title": "Networking basics: IP, ports, DNS, routes", "tier": 1,
+      "plain": "An IP address identifies a machine, a port identifies a program on it, DNS turns names into IP addresses, and routes decide where packets go next.",
+      "why": "Most 'the app is down' problems are really name, port, firewall or routing problems.",
+      "how": ["ip a shows addresses; ip route shows routes.", "ss -tulpn lists programs listening on ports.", "dig example.com tests DNS; curl -v tests a full web request."],
+      "try": "ip a; ss -tulpn; dig example.com",
+      "gotchas": ["'Connection refused' means nothing is listening; a timeout usually means a firewall or routing block."],
+      "related": ["aws.vpc", "k8s.service"],
+      "check": {"q": "Connection refused versus timeout: what does each suggest?", "a": "Refused: reached the machine but no program is listening. Timeout: packets are being dropped on the way."}
+    },
+    {
+      "id": "linux.ssh", "title": "SSH and keys", "tier": 1,
+      "plain": "SSH gives a secure remote shell. Key login uses a private key you keep and a public key the server holds, instead of a password.",
+      "why": "It is how you safely reach nearly every server.",
+      "how": ["ssh-keygen creates the pair; add the public key to ~/.ssh/authorized_keys on the server.", "Keep the private key private and protect it with a passphrase.", "~/.ssh/config stores shortcuts per host."],
+      "try": "ssh-keygen -t ed25519; ssh user@host",
+      "gotchas": ["SSH refuses keys with loose permissions: ~/.ssh should be 700 and private keys 600."],
+      "related": ["sec.crypto", "linux.permissions"],
+      "check": {"q": "Which key do you share with the server?", "a": "The public key; the private key never leaves your machine."}
+    },
+    {
+      "id": "linux.containers", "title": "Namespaces and cgroups: how containers work", "tier": 2,
+      "plain": "A container is an ordinary process fenced in by two kernel features: namespaces limit what it can see, cgroups limit what it can use.",
+      "why": "It explains container limits, isolation and why containers start so fast.",
+      "how": ["Namespaces give separate views of processes, network, mounts, users and hostname.", "cgroups cap CPU, memory and disk I/O and can kill a process that exceeds its memory.", "A container shares the host's kernel; it is not a small virtual machine."],
+      "try": "lsns; cat /proc/self/cgroup",
+      "gotchas": ["A shared kernel means a kernel flaw can affect every container on the host."],
+      "related": ["k8s.resources", "sec.containers"],
+      "check": {"q": "What is the difference between a namespace and a cgroup?", "a": "A namespace limits what a process can see; a cgroup limits how much it can use."}
+    },
+    {
+      "id": "linux.memory", "title": "Memory, cache and the OOM killer", "tier": 2,
+      "plain": "Linux uses spare memory as a disk cache, so 'free' memory looks low on a healthy machine. When memory truly runs out, the OOM killer stops a process.",
+      "why": "Misreading memory numbers causes false alarms, and missing a real OOM kill causes mystery crashes.",
+      "how": ["Read the 'available' column in free -h, not 'free'.", "Swap is disk used as slow extra memory; heavy swapping means too little RAM.", "dmesg shows 'Out of memory: Killed process' when it happens."],
+      "try": "free -h; dmesg -T | grep -i 'killed process'",
+      "gotchas": ["A container that exits with code 137 was killed by SIGKILL, often for exceeding its memory limit."],
+      "related": ["linux.containers", "k8s.resources"],
+      "check": {"q": "Which memory figure shows what applications can still use?", "a": "'available' in free -h."}
+    },
+    {
+      "id": "linux.disks", "title": "Disks, mounts and inodes", "tier": 1,
+      "plain": "A disk is split into partitions, each holding a filesystem that is attached ('mounted') at a folder. Each file also uses one of a limited number of inodes (index entries).",
+      "why": "'No space left on device' is among the most common outages.",
+      "how": ["lsblk lists disks, df -h shows space used, du -sh shows what is using it.", "/etc/fstab lists what mounts at boot.", "LVM lets you resize volumes without repartitioning."],
+      "try": "lsblk; df -h; df -i",
+      "gotchas": ["'No space left' with free space showing usually means inodes ran out: check df -i."],
+      "related": ["linux.files", "linux.boot"],
+      "check": {"q": "df shows free space but writes fail. What next?", "a": "Check inodes with df -i; many tiny files can use them all."}
+    }
+  ]
+}

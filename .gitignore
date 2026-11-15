@@ -1,0 +1,100 @@
+# Built application files
+*.apk
+*.aab
+*.ap_
+*.dex
+*.aar
+
+# Generated files
+bin/
+gen/
+out/
+build/
+release/
+
+# Gradle files
+.gradle/
+.kotlin/
+
+# Local configuration file (SDK path, etc.)
+local.properties
+
+# Log files
+*.log
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/gradle.xml
+.idea/assetWizardSettings.xml
+.idea/dictionaries
+.idea/libraries
+.idea/caches
+.idea/navEditor.xml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+output.json
+
+# Keystore files (never commit signing keys)
+*.jks
+*.keystore
+
+# Google Services config (contains API keys)
+google-services.json
+
+# Firebase / service credentials
+firebase-debug.log
+service-account*.json
+
+# Proguard mapping (optional: keep if you upload it to Play Console elsewhere)
+# mapping.txt
+
+# Lint and test reports
+lint/intermediates/
+lint/generated/
+lint/outputs/
+lint/tmp/
+lint-results*.xml
+lint-results*.html
+reports/
+
+# Native debug symbols
+*.so.dbg
+
+# Version control
+.svn/
+*.orig
+*.rej
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+.directory
+
+# Secrets / env
+.env
+.env.*
+secrets.properties
+*.pem
+
+# Fastlane (if used)
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+fastlane/readme.md

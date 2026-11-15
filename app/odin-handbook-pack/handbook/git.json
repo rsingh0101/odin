@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "pack": "git",
+  "title": "Git",
+  "version": "2026.11.1",
+  "concepts": [
+    {
+      "id": "git.snapshots", "title": "Commits are snapshots", "tier": 1,
+      "plain": "A commit saves a snapshot of your whole project with a message and a link to its parent, and is named by a unique ID (a hash).",
+      "why": "Seeing history as a chain of snapshots makes branching, undoing and merging predictable.",
+      "how": ["Each commit points to its parent, forming a chain.", "Commits are never edited, only replaced by new ones.", "Git stores content efficiently, so snapshots are cheap."],
+      "try": "git log --oneline --graph -10",
+      "gotchas": ["Write messages that say why a change was made, not only what."],
+      "related": ["git.areas", "git.objects"],
+      "check": {"q": "Is a commit a diff or a snapshot?", "a": "A snapshot of the whole project; diffs are computed by comparing snapshots."}
+    },
+    {
+      "id": "git.areas", "title": "Working tree, staging area, repository", "tier": 1,
+      "plain": "You edit files in your working folder, choose what goes into the next commit by staging it, and the commit is then recorded in the repository.",
+      "why": "It lets you build clean, focused commits from messy work.",
+      "how": ["git status shows all three states.", "git add stages changes; git commit records what is staged.", "git diff compares working folder to stage; git diff --staged compares stage to the last commit."],
+      "try": "git status; git diff --staged",
+      "gotchas": ["Only staged changes are committed; anything else is left out."],
+      "related": ["git.snapshots", "git.undo"],
+      "check": {"q": "What does git add actually do?", "a": "Copies the current version of a change into the staging area for the next commit."}
+    },
+    {
+      "id": "git.branches", "title": "Branches and HEAD", "tier": 1,
+      "plain": "A branch is a movable label pointing at a commit. HEAD says which branch or commit you are on now.",
+      "why": "Cheap branches let you work on many things safely in parallel.",
+      "how": ["Creating a branch is instant; no files are copied.", "Each new commit moves the current branch label forward.", "git switch -c name creates a branch and moves to it."],
+      "try": "git switch -c feature/login",
+      "gotchas": ["Checking out a bare commit gives a 'detached HEAD'; new commits there are easy to lose, so create a branch first."],
+      "related": ["git.merge-rebase", "git.objects"],
+      "check": {"q": "What is a branch, technically?", "a": "A small file holding the ID of one commit."}
+    },
+    {
+      "id": "git.merge-rebase", "title": "Merge vs rebase", "tier": 1,
+      "plain": "Both combine work from two branches. Merge joins the histories with a merge commit; rebase replays your commits on top of another branch to make a straight line.",
+      "why": "The choice decides whether history shows what really happened or a tidy story.",
+      "how": ["Merge keeps true history and never rewrites it.", "Rebase gives cleaner history but creates new commits.", "Rule of thumb: never rebase commits that others already have."],
+      "try": "git rebase main",
+      "gotchas": ["Rebasing a shared branch forces everyone else to repair their copies."],
+      "related": ["git.conflicts", "git.remotes"],
+      "check": {"q": "When is rebase unsafe?", "a": "When the commits were already pushed and others based work on them."}
+    },
+    {
+      "id": "git.remotes", "title": "Remotes: fetch, pull, push", "tier": 1,
+      "plain": "A remote is another copy of the repository, for example on GitHub. Fetch downloads changes without touching your work, pull is fetch plus merge, and push uploads your commits.",
+      "why": "It is how teams share work without overwriting each other.",
+      "how": ["origin is the default name of the remote you cloned from.", "Remote branches like origin/main are your last known copy of theirs.", "A push is rejected if the remote has commits you lack."],
+      "try": "git fetch; git log HEAD..origin/main --oneline",
+      "gotchas": ["Use fetch and look first when unsure; pull changes your branch immediately."],
+      "related": ["git.merge-rebase", "git.branches"],
+      "check": {"q": "Difference between fetch and pull?", "a": "Fetch only downloads; pull downloads and then merges or rebases into your branch."}
+    },
+    {
+      "id": "git.undo", "title": "Undoing: restore, reset, revert, reflog", "tier": 1,
+      "plain": "Use restore to discard file edits, reset to move a branch back, and revert to add a new commit that cancels an old one.",
+      "why": "Knowing which undo is safe prevents lost work and broken shared history.",
+      "how": ["revert is safe on shared history because it adds, never removes.", "reset --hard throws away uncommitted work.", "git reflog lists where HEAD has been, so most 'lost' commits can be recovered."],
+      "try": "git restore file; git revert <commit>; git reflog",
+      "gotchas": ["Never reset --hard a branch others have pulled; revert instead."],
+      "related": ["git.areas", "git.stash"],
+      "check": {"q": "You reset by mistake. How do you find the old commit?", "a": "git reflog, then reset or branch back to it."}
+    },
+    {
+      "id": "git.stash", "title": "Stash", "tier": 2,
+      "plain": "Stash shelves your uncommitted edits so you can switch tasks, then brings them back later.",
+      "why": "It lets you change branches without making a half-finished commit.",
+      "how": ["git stash push -m 'note' saves and cleans the working folder.", "git stash list shows saved stashes.", "git stash pop restores the latest and removes it from the list."],
+      "try": "git stash push -m 'wip'; git stash pop",
+      "gotchas": ["New (untracked) files are not stashed unless you add -u."],
+      "related": ["git.branches", "git.undo"],
+      "check": {"q": "How do you stash new untracked files too?", "a": "git stash push -u."}
+    },
+    {
+      "id": "git.cherry-pick", "title": "Cherry-pick", "tier": 2,
+      "plain": "Cherry-pick copies one commit from another branch onto the branch you are on.",
+      "why": "It is handy for moving a bug fix to a release branch without merging everything else.",
+      "how": ["git cherry-pick <commit> makes a new commit with the same change.", "The copy has a different ID from the original.", "It can conflict like a merge; resolve and continue."],
+      "try": "git cherry-pick <commit>",
+      "gotchas": ["Overusing it creates duplicate changes that are hard to track; prefer merging whole branches when you can."],
+      "related": ["git.conflicts", "git.merge-rebase"],
+      "check": {"q": "Does cherry-pick move or copy a commit?", "a": "Copy: a new commit with the same change."}
+    },
+    {
+      "id": "git.conflicts", "title": "Merge conflicts", "tier": 1,
+      "plain": "A conflict happens when two branches changed the same lines and Git cannot decide; you choose the final text.",
+      "why": "Every team hits them; calm handling avoids lost changes.",
+      "how": ["Markers <<<<<<<, ======= and >>>>>>> show both versions.", "Edit the file, remove the markers, git add it, then continue the merge or rebase.", "git merge --abort or git rebase --abort backs out safely."],
+      "try": "git status; git merge --abort",
+      "gotchas": ["Always run the tests after resolving; a clean merge can still be a broken program."],
+      "related": ["git.merge-rebase"],
+      "check": {"q": "How do you back out of a conflicted merge?", "a": "git merge --abort."}
+    },
+    {
+      "id": "git.ignore-secrets", "title": ".gitignore and secrets", "tier": 1,
+      "plain": "A .gitignore file lists files Git should skip, such as build output. Passwords and keys must never be committed.",
+      "why": "A secret pushed once should be treated as stolen, even if you delete it later.",
+      "how": ["Rotate any leaked secret first; cleaning history comes second.", "Removing it from history needs git filter-repo and a force push.", "Keep secrets in environment variables or a secrets manager, and add a secret scanner to CI."],
+      "try": "echo '.env' >> .gitignore",
+      "gotchas": ["Ignoring a file does nothing if it is already tracked; run git rm --cached first."],
+      "related": ["sec.secrets"],
+      "check": {"q": "You pushed an API key by accident. First step?", "a": "Revoke and rotate the key, then clean history if needed."}
+    },
+    {
+      "id": "git.bisect", "title": "Bisect: find the commit that broke it", "tier": 2,
+      "plain": "Git does a binary search through history to find the commit that introduced a bug.",
+      "why": "It turns 'when did this break?' into a handful of quick tests, even across hundreds of commits.",
+      "how": ["Mark one commit bad and one older commit good.", "Git checks out the middle; you test and answer good or bad.", "git bisect run <script> automates it."],
+      "try": "git bisect start; git bisect bad; git bisect good v1.0",
+      "gotchas": ["Run git bisect reset when finished to return to your branch."],
+      "related": ["git.snapshots"],
+      "check": {"q": "About how many steps to search 1,000 commits?", "a": "About 10, because each step halves the range."}
+    },
+    {
+      "id": "git.objects", "title": "How Git stores data", "tier": 3,
+      "plain": "Git is a database of four object types: blobs (file contents), trees (folders), commits and tags, each named by a hash of its content.",
+      "why": "It explains why history cannot change silently and why branches are so cheap.",
+      "how": ["Identical content gives the same hash, so it is stored once.", "Branches and tags are small files that hold a hash.", "git cat-file -p <hash> prints any object."],
+      "try": "git cat-file -p HEAD",
+      "gotchas": ["Changing any old commit changes every later ID, which is why rewritten history must be force-pushed."],
+      "related": ["git.snapshots", "git.branches"],
+      "check": {"q": "Why does editing an old commit change later commit IDs?", "a": "Each commit's hash includes its parent's hash, so the change ripples forward."}
+    }
+  ]
+}
