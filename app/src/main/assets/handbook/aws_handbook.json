@@ -3,7 +3,7 @@
   "stackId": "aws",
   "title": "AWS Production Engineering Handbook",
   "subtitle": "Foundations, IAM, Networking, Compute, Scenarios & DevOps Interview Prep",
-  "version": "2026.1.0",
+  "version": "2026.1.1",
   "description": "Complete production engineering reference for Amazon Web Services covering Core Infrastructure, IAM Deep Dive, VPC Networking, Compute & Serverless, Architecture Scenarios, Payments Migration, and DevOps Interview Masterclass.",
   "parts": [
     {

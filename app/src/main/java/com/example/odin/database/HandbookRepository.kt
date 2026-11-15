@@ -43,7 +43,8 @@ class HandbookRepository @Inject constructor(
                     val description = root.getString("description")
 
                     val existing = handbookDao.getHandbookById(hbId)
-                    if (existing != null && existing.version == version) {
+                    val sectionCount = existing?.let { handbookDao.getSectionCountForHandbookOnce(it.id) } ?: 0
+                    if (existing != null && existing.version == version && sectionCount > 0) {
                         continue
                     }
 
@@ -84,7 +85,12 @@ class HandbookRepository @Inject constructor(
                         for (c in 0 until chArr.length()) {
                             val cObj = chArr.getJSONObject(c)
                             val chId = cObj.getString("id")
-                            val chNum = cObj.getString("chapterNumber")
+                            val rawChNum = cObj.optString("chapterNumber", "")
+                            val chNum = if (rawChNum.isNotEmpty() && !rawChNum.startsWith("Chapter") && !rawChNum.startsWith("Phase") && !rawChNum.startsWith("Vol")) {
+                                "Chapter $rawChNum"
+                            } else {
+                                rawChNum
+                            }
                             val chTitle = cObj.getString("title")
 
                             chaptersList.add(
@@ -101,10 +107,10 @@ class HandbookRepository @Inject constructor(
                             for (s in 0 until secArr.length()) {
                                 val sObj = secArr.getJSONObject(s)
                                 val secId = sObj.getString("id")
-                                val secNum = sObj.getString("sectionNumber")
+                                val secNum = sObj.optString("sectionNumber", "")
                                 val secTitle = sObj.getString("title")
-                                val srcDoc = sObj.getString("sourceDocument")
-                                val srcPage = sObj.getInt("sourcePage")
+                                val srcDoc = sObj.optString("sourceDocument", "Technical Handbook Reference")
+                                val srcPage = sObj.optInt("sourcePage", 1)
                                 val vNote = sObj.optString("verificationNote", "").takeIf { it.isNotEmpty() }
 
                                 sectionsList.add(
@@ -149,12 +155,22 @@ class HandbookRepository @Inject constructor(
                         }
                     }
 
+                    val savedProgress = handbookProgressDao.getAllProgress()
+
                     odinDatabase.withTransaction {
+                        handbookDao.deletePartsForHandbook(hbId)
+
                         handbookDao.upsertHandbook(handbook)
                         handbookDao.upsertParts(partsList)
                         handbookDao.upsertChapters(chaptersList)
                         handbookDao.upsertSections(sectionsList)
                         handbookDao.upsertBlocks(blocksList)
+
+                        val validSectionIds = sectionsList.map { it.id }.toSet()
+                        val progressToRestore = savedProgress.filter { it.sectionId in validSectionIds }
+                        for (prog in progressToRestore) {
+                            handbookProgressDao.upsertSectionProgress(prog)
+                        }
 
                         val sectionRowIds = handbookDao.getAllSectionRowIds().associate { it.id to it.rowid }
                         val sectionFtsList = sectionsList.mapNotNull { sec ->

@@ -90,10 +90,12 @@ class DailyDoseWorker @AssistedInject constructor(
                                 continue
                             }
 
+                            val title = updateObj.optString("title", "").takeIf { it.isNotBlank() } ?: continue
+
                             val update = UpdateItemEntity(
                                 relatedConceptId = updateObj.optString("relatedConceptId", null).takeIf { !it.isNullOrBlank() },
                                 stackId = source.stackId,
-                                title = updateObj.getString("title"),
+                                title = title,
                                 summary = summary,
                                 sourceUrl = sourceUrl,
                                 quote = quote,

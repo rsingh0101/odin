@@ -1,0 +1,1148 @@
+{
+  "id": "git-handbook",
+  "stackId": "git",
+  "title": "Git Expertise Handbook",
+  "subtitle": "Version control, collaboration, internals, security, and CI/CD workflows",
+  "version": "2026.2.1",
+  "description": "A practical Git reference for software and platform engineers, covering core concepts, everyday workflows, branching, collaboration, recovery, internals, security, CI/CD, and production troubleshooting. Hosting-platform features are distinguished from core Git behavior.",
+  "parts": [
+    {
+      "id": "git-part-01",
+      "partNumber": 1,
+      "title": "Git Foundations",
+      "subtitle": "Practical Git concepts and workflows: git foundations",
+      "chapters": [
+        {
+          "id": "git-chapter-01",
+          "chapterNumber": 1,
+          "title": "Git Foundations",
+          "sections": [
+            {
+              "id": "git-part01-sec01",
+              "sectionNumber": 1,
+              "title": "What Git Is",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-001",
+                  "blockType": "explanation",
+                  "title": "What Git Is",
+                  "content": "Git is a distributed version control system that records repository snapshots as a graph of commits. Each clone contains local history and can create commits without a central server."
+                }
+              ]
+            },
+            {
+              "id": "git-part01-sec02",
+              "sectionNumber": 2,
+              "title": "Working Tree, Index, Repository, and HEAD",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-002",
+                  "blockType": "mechanism",
+                  "title": "Working Tree, Index, Repository, and HEAD",
+                  "content": "The working tree contains checked-out files; the index stages the next commit; the repository stores Git objects and refs; HEAD identifies the current checkout, usually a branch."
+                }
+              ]
+            },
+            {
+              "id": "git-part01-sec03",
+              "sectionNumber": 3,
+              "title": "Git Objects",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-003",
+                  "blockType": "mechanism",
+                  "title": "Git Objects",
+                  "content": "Git stores blobs (file contents), trees (directory structure), commits (snapshots and metadata), and tag objects. Objects are content-addressed and identified by object IDs."
+                }
+              ]
+            },
+            {
+              "id": "git-part01-sec04",
+              "sectionNumber": 4,
+              "title": "Commits and Snapshots",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-004",
+                  "blockType": "explanation",
+                  "title": "Commits and Snapshots",
+                  "content": "A commit points to a tree, parent commit(s), author and committer metadata, timestamps, and a message. A merge commit commonly has multiple parents."
+                }
+              ]
+            },
+            {
+              "id": "git-part01-sec05",
+              "sectionNumber": 5,
+              "title": "Initialize and Clone",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-005",
+                  "blockType": "code_example",
+                  "title": "Initialize and Clone",
+                  "content": "Create a repository with `git init` or copy one with `git clone <url>`. Verify its root and remotes before working.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part01-sec06",
+              "sectionNumber": 6,
+              "title": "Inspect Repository State",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-006",
+                  "blockType": "code_example",
+                  "title": "Inspect Repository State",
+                  "content": "Use `git status --short --branch`, `git log --oneline --graph --decorate --all`, and `git diff` to inspect branch state, history, and local changes.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part01-sec07",
+              "sectionNumber": 7,
+              "title": "Configuration and Identity",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-007",
+                  "blockType": "explanation",
+                  "title": "Configuration and Identity",
+                  "content": "Git configuration can be system, global, or repository-local. Configure `user.name` and `user.email`; local values can override global values."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-02",
+      "partNumber": 2,
+      "title": "Everyday Workflow",
+      "subtitle": "Practical Git concepts and workflows: everyday workflow",
+      "chapters": [
+        {
+          "id": "git-chapter-02",
+          "chapterNumber": 2,
+          "title": "Everyday Workflow",
+          "sections": [
+            {
+              "id": "git-part02-sec01",
+              "sectionNumber": 1,
+              "title": "Stage and Commit",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-008",
+                  "blockType": "code_example",
+                  "title": "Stage and Commit",
+                  "content": "Use `git add <path>` and `git commit -m \"message\"`. Review staged changes with `git diff --cached` before committing.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part02-sec02",
+              "sectionNumber": 2,
+              "title": "Partial Staging",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-009",
+                  "blockType": "mechanism",
+                  "title": "Partial Staging",
+                  "content": "`git add -p` stages selected hunks, allowing one file's unrelated changes to be split into focused commits."
+                }
+              ]
+            },
+            {
+              "id": "git-part02-sec03",
+              "sectionNumber": 3,
+              "title": "Unstage and Discard",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-010",
+                  "blockType": "comparison",
+                  "title": "Unstage and Discard",
+                  "content": "`git restore --staged <path>` unstages while retaining working-tree edits. `git restore <path>` discards working-tree changes. Review status first."
+                }
+              ]
+            },
+            {
+              "id": "git-part02-sec04",
+              "sectionNumber": 4,
+              "title": "Amend a Commit",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-011",
+                  "blockType": "mechanism",
+                  "title": "Amend a Commit",
+                  "content": "`git commit --amend` replaces the tip commit and changes its ID. Use mainly for commits that have not been shared."
+                }
+              ]
+            },
+            {
+              "id": "git-part02-sec05",
+              "sectionNumber": 5,
+              "title": "Ignore Rules",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-012",
+                  "blockType": "explanation",
+                  "title": "Ignore Rules",
+                  "content": "`.gitignore` affects untracked files; it does not untrack files already committed. Use `git rm --cached <path>` to stop tracking while retaining a local copy."
+                }
+              ]
+            },
+            {
+              "id": "git-part02-sec06",
+              "sectionNumber": 6,
+              "title": "Diffs and Whitespace",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-013",
+                  "blockType": "code_example",
+                  "title": "Diffs and Whitespace",
+                  "content": "Use `git diff`, `git diff --cached`, `git diff <base>...<branch>`, and `git diff --check` to review changes and whitespace errors.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part02-sec07",
+              "sectionNumber": 7,
+              "title": "Commit Message Quality",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-014",
+                  "blockType": "production_checklist",
+                  "title": "Commit Message Quality",
+                  "content": "Use concise, informative subjects and explain rationale, risk, or migration details in the body. Follow the repository's agreed convention."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-03",
+      "partNumber": 3,
+      "title": "Branches and Integration",
+      "subtitle": "Practical Git concepts and workflows: branches and integration",
+      "chapters": [
+        {
+          "id": "git-chapter-03",
+          "chapterNumber": 3,
+          "title": "Branches and Integration",
+          "sections": [
+            {
+              "id": "git-part03-sec01",
+              "sectionNumber": 1,
+              "title": "Branches and References",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-015",
+                  "blockType": "explanation",
+                  "title": "Branches and References",
+                  "content": "A branch is a movable reference to a commit, not a separate repository copy. HEAD usually points symbolically to the current branch."
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec02",
+              "sectionNumber": 2,
+              "title": "Switch Branches",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-016",
+                  "blockType": "code_example",
+                  "title": "Switch Branches",
+                  "content": "Create and switch with `git switch -c feature/name`; switch back with `git switch main`. Use `git restore` for file restoration.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec03",
+              "sectionNumber": 3,
+              "title": "Fast-Forward and Three-Way Merge",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-017",
+                  "blockType": "comparison",
+                  "title": "Fast-Forward and Three-Way Merge",
+                  "content": "A fast-forward moves a branch pointer when possible. A three-way merge combines diverged histories using their common ancestor and usually creates a merge commit."
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec04",
+              "sectionNumber": 4,
+              "title": "Merge Conflicts",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-018",
+                  "blockType": "troubleshooting",
+                  "title": "Merge Conflicts",
+                  "content": "Inspect conflicts with `git status`, edit conflict markers, test, stage resolved files, and complete the merge. `git merge --abort` can return to the pre-merge state."
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec05",
+              "sectionNumber": 5,
+              "title": "Rebase",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-019",
+                  "blockType": "mechanism",
+                  "title": "Rebase",
+                  "content": "Rebase replays commits onto a new base and creates new commit IDs. Resolve conflicts carefully and avoid rewriting shared history without coordination."
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec06",
+              "sectionNumber": 6,
+              "title": "Interactive Rebase",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-020",
+                  "blockType": "mechanism",
+                  "title": "Interactive Rebase",
+                  "content": "Interactive rebase can reorder, squash, edit, or drop commits. Use it to clean up unpublished work and verify the resulting history and tests."
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec07",
+              "sectionNumber": 7,
+              "title": "Cherry-Pick",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-021",
+                  "blockType": "mechanism",
+                  "title": "Cherry-Pick",
+                  "content": "`git cherry-pick <commit>` applies a commit's change onto the current branch, creating a new commit. It is useful for targeted backports but can duplicate changes."
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec08",
+              "sectionNumber": 8,
+              "title": "Revert",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-022",
+                  "blockType": "mechanism",
+                  "title": "Revert",
+                  "content": "`git revert <commit>` creates a new commit that inverses a prior change. It is generally safer than rewriting shared history."
+                }
+              ]
+            },
+            {
+              "id": "git-part03-sec09",
+              "sectionNumber": 9,
+              "title": "Branch Cleanup",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-023",
+                  "blockType": "production_checklist",
+                  "title": "Branch Cleanup",
+                  "content": "Delete merged local branches with `git branch -d` and prune obsolete remote-tracking refs with `git fetch --prune`. Verify before force deletion."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-04",
+      "partNumber": 4,
+      "title": "Remote Collaboration",
+      "subtitle": "Practical Git concepts and workflows: remote collaboration",
+      "chapters": [
+        {
+          "id": "git-chapter-04",
+          "chapterNumber": 4,
+          "title": "Remote Collaboration",
+          "sections": [
+            {
+              "id": "git-part04-sec01",
+              "sectionNumber": 1,
+              "title": "Remotes and Fetch",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-024",
+                  "blockType": "explanation",
+                  "title": "Remotes and Fetch",
+                  "content": "A remote is a named repository location such as `origin`. `git fetch` downloads objects and updates remote-tracking refs without integrating them."
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec02",
+              "sectionNumber": 2,
+              "title": "Pull Behavior",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-025",
+                  "blockType": "mechanism",
+                  "title": "Pull Behavior",
+                  "content": "`git pull` fetches then merges or rebases according to options and configuration. Know the configured policy; fetch separately when you need to inspect incoming work."
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec03",
+              "sectionNumber": 3,
+              "title": "Push and Upstream",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-026",
+                  "blockType": "code_example",
+                  "title": "Push and Upstream",
+                  "content": "Publish a branch and set upstream with `git push -u origin feature/name`. A rejected non-fast-forward push requires fetching and integrating remote commits.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec04",
+              "sectionNumber": 4,
+              "title": "Non-Fast-Forward Rejection",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-027",
+                  "blockType": "troubleshooting",
+                  "title": "Non-Fast-Forward Rejection",
+                  "content": "Fetch and inspect divergence, integrate using team policy, run tests, then push. Do not overwrite collaborators' commits to bypass rejection."
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec05",
+              "sectionNumber": 5,
+              "title": "Force Push Safely",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-028",
+                  "blockType": "production_checklist",
+                  "title": "Force Push Safely",
+                  "content": "Prefer `git push --force-with-lease` to `--force`; coordinate history rewrites and avoid rewriting protected shared branches."
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec06",
+              "sectionNumber": 6,
+              "title": "Pull Requests and Reviews",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-029",
+                  "blockType": "explanation",
+                  "title": "Pull Requests and Reviews",
+                  "content": "Pull requests or merge requests are hosting-platform workflows, not Git objects. Keep changes focused, explain risk, link context, and ensure required checks pass."
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec07",
+              "sectionNumber": 7,
+              "title": "Tags and Releases",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-030",
+                  "blockType": "mechanism",
+                  "title": "Tags and Releases",
+                  "content": "Lightweight tags are refs; annotated tags are Git objects with metadata. Use annotated or signed tags for release points when required and push tags deliberately."
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec08",
+              "sectionNumber": 8,
+              "title": "Submodules",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-031",
+                  "blockType": "explanation",
+                  "title": "Submodules",
+                  "content": "A submodule records a specific commit of another repository. The superproject stores a gitlink and `.gitmodules`; it does not automatically follow the dependency's latest branch."
+                }
+              ]
+            },
+            {
+              "id": "git-part04-sec09",
+              "sectionNumber": 9,
+              "title": "Fork Workflows",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-032",
+                  "blockType": "mechanism",
+                  "title": "Fork Workflows",
+                  "content": "In a fork workflow, `origin` often points to the personal fork and `upstream` to the canonical repository. Fetch upstream, integrate, push to the fork, then open a review."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-05",
+      "partNumber": 5,
+      "title": "History and Recovery",
+      "subtitle": "Practical Git concepts and workflows: history and recovery",
+      "chapters": [
+        {
+          "id": "git-chapter-05",
+          "chapterNumber": 5,
+          "title": "History and Recovery",
+          "sections": [
+            {
+              "id": "git-part05-sec01",
+              "sectionNumber": 1,
+              "title": "Log and Graph Inspection",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-033",
+                  "blockType": "code_example",
+                  "title": "Log and Graph Inspection",
+                  "content": "Use `git log --oneline --decorate --graph --all` and add path, author, or date filters to inspect history.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part05-sec02",
+              "sectionNumber": 2,
+              "title": "Blame and File History",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-034",
+                  "blockType": "explanation",
+                  "title": "Blame and File History",
+                  "content": "`git blame <file>` attributes lines to commits. It helps locate changes but does not establish fault or explain intent; inspect the associated commit and review context."
+                }
+              ]
+            },
+            {
+              "id": "git-part05-sec03",
+              "sectionNumber": 3,
+              "title": "Search History with Pickaxe",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-035",
+                  "blockType": "code_example",
+                  "title": "Search History with Pickaxe",
+                  "content": "`git log -S'needle' -- path` finds changes in occurrence count; `git log -G'regex' -- path` searches patch lines matching a regex.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            },
+            {
+              "id": "git-part05-sec04",
+              "sectionNumber": 4,
+              "title": "Reflog",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-036",
+                  "blockType": "mechanism",
+                  "title": "Reflog",
+                  "content": "The reflog records recent local reference movements and can recover commits after reset, rebase, or branch deletion. It is local and is not a backup."
+                }
+              ]
+            },
+            {
+              "id": "git-part05-sec05",
+              "sectionNumber": 5,
+              "title": "Reset Modes",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-037",
+                  "blockType": "comparison",
+                  "title": "Reset Modes",
+                  "content": "`--soft` moves HEAD but keeps index and working tree; `--mixed` resets the index; `--hard` resets index and working tree and can discard work."
+                }
+              ]
+            },
+            {
+              "id": "git-part05-sec06",
+              "sectionNumber": 6,
+              "title": "Recover Lost Work",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-038",
+                  "blockType": "troubleshooting",
+                  "title": "Recover Lost Work",
+                  "content": "Inspect `git reflog`, identify the previous commit, and create a recovery branch with `git branch rescue <commit>`. Recovery may become impossible after unreachable objects are pruned."
+                }
+              ]
+            },
+            {
+              "id": "git-part05-sec07",
+              "sectionNumber": 7,
+              "title": "Bisect",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-039",
+                  "blockType": "mechanism",
+                  "title": "Bisect",
+                  "content": "`git bisect` binary-searches history between known good and bad revisions. A reliable repeatable test is essential; finish with `git bisect reset`."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-06",
+      "partNumber": 6,
+      "title": "Internals and Performance",
+      "subtitle": "Practical Git concepts and workflows: internals and performance",
+      "chapters": [
+        {
+          "id": "git-chapter-06",
+          "chapterNumber": 6,
+          "title": "Internals and Performance",
+          "sections": [
+            {
+              "id": "git-part06-sec01",
+              "sectionNumber": 1,
+              "title": "Refs and Packed Refs",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-040",
+                  "blockType": "mechanism",
+                  "title": "Refs and Packed Refs",
+                  "content": "Refs map names to object IDs. Branches, tags, and remote-tracking refs are references; repositories may pack refs for efficiency."
+                }
+              ]
+            },
+            {
+              "id": "git-part06-sec02",
+              "sectionNumber": 2,
+              "title": "Packfiles and Garbage Collection",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-041",
+                  "blockType": "explanation",
+                  "title": "Packfiles and Garbage Collection",
+                  "content": "Git compresses objects into packfiles and may use delta compression. Maintenance and garbage collection optimize storage; do not manually delete internal files."
+                }
+              ]
+            },
+            {
+              "id": "git-part06-sec03",
+              "sectionNumber": 3,
+              "title": "Shallow and Partial Clones",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-042",
+                  "blockType": "comparison",
+                  "title": "Shallow and Partial Clones",
+                  "content": "Shallow clones limit history depth; partial clones can defer selected object downloads. These reduce transfer but can affect history inspection and offline use."
+                }
+              ]
+            },
+            {
+              "id": "git-part06-sec04",
+              "sectionNumber": 4,
+              "title": "Git LFS",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-043",
+                  "blockType": "explanation",
+                  "title": "Git LFS",
+                  "content": "Git LFS stores pointer files in Git and large content on an LFS server. Configure developer and CI environments and understand quota, authentication, and backup needs."
+                }
+              ]
+            },
+            {
+              "id": "git-part06-sec05",
+              "sectionNumber": 5,
+              "title": "Sparse Checkout",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-044",
+                  "blockType": "mechanism",
+                  "title": "Sparse Checkout",
+                  "content": "Sparse checkout limits populated working-tree paths, useful in monorepos. Tooling must account for paths that are not checked out."
+                }
+              ]
+            },
+            {
+              "id": "git-part06-sec06",
+              "sectionNumber": 6,
+              "title": "Git Hooks",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-045",
+                  "blockType": "explanation",
+                  "title": "Git Hooks",
+                  "content": "Hooks run scripts at lifecycle points such as pre-commit or pre-push. Client hooks are not automatically shared and can be bypassed; enforce mandatory policy server-side or in CI."
+                }
+              ]
+            },
+            {
+              "id": "git-part06-sec07",
+              "sectionNumber": 7,
+              "title": "Signed Commits and Tags",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-046",
+                  "blockType": "production_checklist",
+                  "title": "Signed Commits and Tags",
+                  "content": "Signing can provide cryptographic evidence that a commit or tag was signed by a configured key. Establish verification, key distribution, revocation, and onboarding."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-07",
+      "partNumber": 7,
+      "title": "Security and Governance",
+      "subtitle": "Practical Git concepts and workflows: security and governance",
+      "chapters": [
+        {
+          "id": "git-chapter-07",
+          "chapterNumber": 7,
+          "title": "Security and Governance",
+          "sections": [
+            {
+              "id": "git-part07-sec01",
+              "sectionNumber": 1,
+              "title": "Credential Management",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-047",
+                  "blockType": "production_checklist",
+                  "title": "Credential Management",
+                  "content": "Use approved credential helpers or secret stores; never embed tokens in remote URLs or scripts. Prefer short-lived, narrowly scoped credentials and rotate them."
+                }
+              ]
+            },
+            {
+              "id": "git-part07-sec02",
+              "sectionNumber": 2,
+              "title": "Secret Exposure Response",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-048",
+                  "blockType": "troubleshooting",
+                  "title": "Secret Exposure Response",
+                  "content": "If a secret is committed, revoke or rotate it immediately. Deleting it in a later commit does not remove it from history or existing clones."
+                }
+              ]
+            },
+            {
+              "id": "git-part07-sec03",
+              "sectionNumber": 3,
+              "title": "Protected Branches",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-049",
+                  "blockType": "explanation",
+                  "title": "Protected Branches",
+                  "content": "Hosting platforms can enforce reviews, required checks, signed commits, and restricted pushes. Configure mandatory controls server-side."
+                }
+              ]
+            },
+            {
+              "id": "git-part07-sec04",
+              "sectionNumber": 4,
+              "title": "Least Privilege",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-050",
+                  "blockType": "production_checklist",
+                  "title": "Least Privilege",
+                  "content": "Review repository roles, deploy keys, automation tokens, bot accounts, webhooks, and external collaborators. Remove stale access and audit permission changes."
+                }
+              ]
+            },
+            {
+              "id": "git-part07-sec05",
+              "sectionNumber": 5,
+              "title": "Auditability",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-051",
+                  "blockType": "explanation",
+                  "title": "Auditability",
+                  "content": "Commit metadata and hosting audit logs support traceability but are not immutable proof by themselves. Retain required review, pipeline, artifact, and access records."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-08",
+      "partNumber": 8,
+      "title": "Git in CI CD and DevOps",
+      "subtitle": "Practical Git concepts and workflows: git in ci cd and devops",
+      "chapters": [
+        {
+          "id": "git-chapter-08",
+          "chapterNumber": 8,
+          "title": "Git in CI CD and DevOps",
+          "sections": [
+            {
+              "id": "git-part08-sec01",
+              "sectionNumber": 1,
+              "title": "Git as CI Trigger",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-052",
+                  "blockType": "explanation",
+                  "title": "Git as CI Trigger",
+                  "content": "CI commonly reacts to pushes, pull requests, tags, or schedules. Record the exact commit and ref built; do not rely on mutable branch names as artifact identity."
+                }
+              ]
+            },
+            {
+              "id": "git-part08-sec02",
+              "sectionNumber": 2,
+              "title": "Commit SHA and Build Provenance",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-053",
+                  "blockType": "production_checklist",
+                  "title": "Commit SHA and Build Provenance",
+                  "content": "Record the full commit SHA in artifact metadata. Pin dependencies and toolchains where practical; a SHA identifies source state but does not alone guarantee reproducible builds."
+                }
+              ]
+            },
+            {
+              "id": "git-part08-sec03",
+              "sectionNumber": 3,
+              "title": "Shallow Clone in CI",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-054",
+                  "blockType": "troubleshooting",
+                  "title": "Shallow Clone in CI",
+                  "content": "Shallow checkouts can break version calculation, changelog generation, merge-base comparisons, or `git describe`. Fetch required history and tags when needed."
+                }
+              ]
+            },
+            {
+              "id": "git-part08-sec04",
+              "sectionNumber": 4,
+              "title": "Monorepo Change Detection",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-055",
+                  "blockType": "mechanism",
+                  "title": "Monorepo Change Detection",
+                  "content": "Use path filters and correct diff bases to detect affected components. Account for renames and shared-library changes that should trigger dependent builds."
+                }
+              ]
+            },
+            {
+              "id": "git-part08-sec05",
+              "sectionNumber": 5,
+              "title": "Release and Hotfix Branches",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-056",
+                  "blockType": "comparison",
+                  "title": "Release and Hotfix Branches",
+                  "content": "Trunk-based development favors short-lived branches and frequent integration; release branches support multiple maintained versions. Propagate hotfixes to all applicable lines."
+                }
+              ]
+            },
+            {
+              "id": "git-part08-sec06",
+              "sectionNumber": 6,
+              "title": "GitOps Repository Design",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-057",
+                  "blockType": "explanation",
+                  "title": "GitOps Repository Design",
+                  "content": "GitOps stores desired deployment state in version control and reconciles it through controllers. Use review gates, promotion rules, drift detection, and safe secret handling."
+                }
+              ]
+            },
+            {
+              "id": "git-part08-sec07",
+              "sectionNumber": 7,
+              "title": "Deployment Rollback",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-058",
+                  "blockType": "production_checklist",
+                  "title": "Deployment Rollback",
+                  "content": "A Git revert creates an auditable corrective commit, but deployment rollback may also require artifact, database, and external-state recovery."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-09",
+      "partNumber": 9,
+      "title": "Troubleshooting and Production Workflows",
+      "subtitle": "Practical Git concepts and workflows: troubleshooting and production workflows",
+      "chapters": [
+        {
+          "id": "git-chapter-09",
+          "chapterNumber": 9,
+          "title": "Troubleshooting and Production Workflows",
+          "sections": [
+            {
+              "id": "git-part09-sec01",
+              "sectionNumber": 1,
+              "title": "Lock Files",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-059",
+                  "blockType": "troubleshooting",
+                  "title": "Lock Files",
+                  "content": "When Git reports a lock, first verify no Git process is active. Remove a stale lock only after confirming it is safe; never delete lock files blindly."
+                }
+              ]
+            },
+            {
+              "id": "git-part09-sec02",
+              "sectionNumber": 2,
+              "title": "Detached HEAD",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-060",
+                  "blockType": "troubleshooting",
+                  "title": "Detached HEAD",
+                  "content": "Detached HEAD points directly to a commit rather than a branch. Preserve new work by creating a branch with `git switch -c <name>`."
+                }
+              ]
+            },
+            {
+              "id": "git-part09-sec03",
+              "sectionNumber": 3,
+              "title": "Unrelated Histories",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-061",
+                  "blockType": "troubleshooting",
+                  "title": "Unrelated Histories",
+                  "content": "If histories have no common ancestor, verify that combining repositories is intentional before using `--allow-unrelated-histories`. Review conflicts and metadata."
+                }
+              ]
+            },
+            {
+              "id": "git-part09-sec04",
+              "sectionNumber": 4,
+              "title": "Line Endings and Attributes",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-062",
+                  "blockType": "explanation",
+                  "title": "Line Endings and Attributes",
+                  "content": "`.gitattributes` controls text normalization, diff behavior, and binary treatment. Define consistent rules to reduce cross-platform line-ending churn."
+                }
+              ]
+            },
+            {
+              "id": "git-part09-sec05",
+              "sectionNumber": 5,
+              "title": "Case Sensitivity",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-063",
+                  "blockType": "troubleshooting",
+                  "title": "Case Sensitivity",
+                  "content": "Filesystems differ in case sensitivity. For case-only renames, use an intermediate name if needed and verify the staged rename and path casing."
+                }
+              ]
+            },
+            {
+              "id": "git-part09-sec06",
+              "sectionNumber": 6,
+              "title": "Incident Workflow",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-064",
+                  "blockType": "production_checklist",
+                  "title": "Incident Workflow",
+                  "content": "Capture the deployed commit, artifact, branch, and diff before changes. Make a focused fix, test it, preserve evidence, and use an auditable revert or forward fix."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-part-10",
+      "partNumber": 10,
+      "title": "Git Mastery and Team Standards",
+      "subtitle": "Practical Git concepts and workflows: git mastery and team standards",
+      "chapters": [
+        {
+          "id": "git-chapter-10",
+          "chapterNumber": 10,
+          "title": "Git Mastery and Team Standards",
+          "sections": [
+            {
+              "id": "git-part10-sec01",
+              "sectionNumber": 1,
+              "title": "Choose a Branching Model",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-065",
+                  "blockType": "comparison",
+                  "title": "Choose a Branching Model",
+                  "content": "Choose based on release cadence, deployment frequency, team size, and compliance. Short-lived branches reduce divergence; release branches help maintain supported versions."
+                }
+              ]
+            },
+            {
+              "id": "git-part10-sec02",
+              "sectionNumber": 2,
+              "title": "Commit Hygiene",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-066",
+                  "blockType": "production_checklist",
+                  "title": "Commit Hygiene",
+                  "content": "Keep commits focused, explain intent, avoid unrelated churn, and inspect staged diff and tests before sharing."
+                }
+              ]
+            },
+            {
+              "id": "git-part10-sec03",
+              "sectionNumber": 3,
+              "title": "Review with Git Evidence",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-067",
+                  "blockType": "explanation",
+                  "title": "Review with Git Evidence",
+                  "content": "Review the full change relative to its merge base. Inspect renames, generated files, dependencies, permissions, deployment config, and test coverage."
+                }
+              ]
+            },
+            {
+              "id": "git-part10-sec04",
+              "sectionNumber": 4,
+              "title": "Backup and Disaster Recovery",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-068",
+                  "blockType": "production_checklist",
+                  "title": "Backup and Disaster Recovery",
+                  "content": "Back up repository refs, tags, LFS objects, hosting metadata, and required review/audit records. Test restoration and verify integrity."
+                }
+              ]
+            },
+            {
+              "id": "git-part10-sec05",
+              "sectionNumber": 5,
+              "title": "Destructive Command Safety",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-069",
+                  "blockType": "comparison",
+                  "title": "Destructive Command Safety",
+                  "content": "`restore` can discard edits; `reset --hard` can discard index and working-tree changes; rebase rewrites commit IDs; force push rewrites remote refs; revert adds a corrective commit. Choose the least destructive operation."
+                }
+              ]
+            },
+            {
+              "id": "git-part10-sec06",
+              "sectionNumber": 6,
+              "title": "Git Expertise Checklist",
+              "sourceDocument": "Git conceptual reference; verify hosting-platform-specific behavior against the relevant provider documentation.",
+              "blocks": [
+                {
+                  "id": "git-block-070",
+                  "blockType": "production_checklist",
+                  "title": "Git Expertise Checklist",
+                  "content": "A practitioner should explain the object model, create focused commits, resolve merges, rebase safely, recover with reflog, trace regressions with bisect, manage remotes and tags, diagnose CI checkout issues, and protect credentials."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

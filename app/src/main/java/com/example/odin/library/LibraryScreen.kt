@@ -19,6 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.odin.R
 import com.example.odin.core.database.HandbookBlockEntity
 import com.example.odin.core.database.HandbookEntity
 import com.example.odin.core.database.HandbookSectionEntity
@@ -29,9 +32,11 @@ import com.example.odin.ui.getTechnologyAccentColor
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
-    initialHandbookId: String? = null
+    initialHandbookId: String? = null,
+    initialSectionId: String? = null
 ) {
-    var activeHandbookId by remember { mutableStateOf(initialHandbookId) }
+    var activeHandbookId by remember(initialHandbookId) { mutableStateOf(initialHandbookId) }
+    var activeSectionId by remember(initialSectionId) { mutableStateOf(initialSectionId) }
     val searchQuery by viewModel.searchQuery.collectAsState()
     val handbooks by viewModel.handbooks.collectAsState()
     val sectionCounts by viewModel.sectionCounts.collectAsState()
@@ -42,7 +47,11 @@ fun LibraryScreen(
     if (activeHandbookId != null) {
         HandbookReaderScreen(
             handbookId = activeHandbookId!!,
-            onBackToLibrary = { activeHandbookId = null }
+            initialSectionId = activeSectionId,
+            onBackToLibrary = { 
+                activeHandbookId = null
+                activeSectionId = null
+            }
         )
     } else {
         Column(Modifier.fillMaxSize()) {
@@ -51,24 +60,41 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Odin Handbook Library",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Unified technical learning library & source-faithful production references",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "Odin Handbook Library",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Unified technical learning library & source-faithful production references",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.odin_viking_app_logo),
+                            contentDescription = "Odin Logo",
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
 
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { viewModel.onSearchQueryChanged(it) },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search AWS, Terraform, Python, Java, Rust, Linux...") },
+                        placeholder = { Text("Search Kubernetes, AWS, GCP, Terraform, Python, Java, Rust...") },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
@@ -112,8 +138,7 @@ fun LibraryScreen(
                             SectionSearchResultCard(
                                 section = section,
                                 onClick = {
-                                    val hb = handbooks.firstOrNull { h -> section.id.startsWith(h.stackId) }
-                                    activeHandbookId = hb?.id ?: "${section.id.split('-').first()}-handbook"
+                                    activeHandbookId = resolveHandbookId(section.id, handbooks)
                                 }
                             )
                         }
@@ -122,9 +147,7 @@ fun LibraryScreen(
                             BlockSearchResultCard(
                                 block = block,
                                 onClick = {
-                                    val stackPrefix = block.id.split('-').first()
-                                    val hb = handbooks.firstOrNull { h -> h.stackId == stackPrefix }
-                                    activeHandbookId = hb?.id ?: "$stackPrefix-handbook"
+                                    activeHandbookId = resolveHandbookId(block.id, handbooks)
                                 }
                             )
                         }
@@ -370,5 +393,17 @@ private fun BlockSearchResultCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+private fun resolveHandbookId(id: String, handbooks: List<HandbookEntity>): String {
+    val prefix = id.split('-').first().lowercase()
+    val matched = handbooks.firstOrNull { h ->
+        id.startsWith(h.stackId) ||
+        (h.stackId == "kubernetes" && (prefix == "k8s" || prefix == "kubernetes"))
+    }
+    return matched?.id ?: when (prefix) {
+        "k8s" -> "kubernetes-handbook"
+        else -> "$prefix-handbook"
     }
 }

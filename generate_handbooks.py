@@ -263,86 +263,8 @@ from build_all_handbooks import (
 # 7. LINUX HANDBOOK
 # ==============================================================================
 def build_linux_handbook():
-    handbook = {
-        "id": "linux-handbook",
-        "stackId": "linux",
-        "title": "Linux Core Architecture & Systems Engineering Handbook",
-        "subtitle": "Kernel Internals, Process Tree, Virtual Memory, Storage, Disk Engineering & Command Reference",
-        "version": "2026.1.0",
-        "description": "Comprehensive Linux systems engineering reference covering Kernel Architecture, System Calls, VFS, Ext4/XFS File Systems, Block I/O, Scheduler, Namespaces, cgroups v2, Network Stack, Memory Management (page cache, anonymous memory, swapping, OOM killer), and Command Reference.",
-        "parts": [
-            {
-                "id": "linux-part-1",
-                "partNumber": 1,
-                "title": "Kernel Architecture & Process Subsystem",
-                "subtitle": "System Calls, Process Execution, Signals, CFS Scheduler & Namespaces",
-                "chapters": [
-                    {
-                        "id": "linux-ch-1-kernel",
-                        "chapterNumber": "Chapter 1",
-                        "title": "Kernel Mode & System Call Mechanics",
-                        "sections": [
-                            {
-                                "id": "linux-sec-1-1-syscalls",
-                                "sectionNumber": "1.1",
-                                "title": "User Space vs Kernel Space & System Call Entry",
-                                "sourceDocument": "Linux Internals Complete Course",
-                                "sourcePage": 1,
-                                "blocks": [
-                                    {
-                                        "id": "linux-blk-1-1-exp",
-                                        "blockType": "explanation",
-                                        "title": "CPU Ring 0 vs Ring 3 Privilege Levels",
-                                        "content": "Linux runs user applications in CPU Ring 3 (unprivileged) and the kernel in Ring 0 (privileged). System calls (sysenter / syscall instructions) transition CPU execution mode safely from Ring 3 to Ring 0 via the kernel vector table, validating user pointers before accessing hardware."
-                                    },
-                                    {
-                                        "id": "linux-blk-1-1-cmd",
-                                        "blockType": "code_example",
-                                        "title": "Strace System Call Inspection",
-                                        "codeLanguage": "bash",
-                                        "content": "strace -c -p <PID>                  # System call frequency & latency summary\nstrace -e trace=openat,read,write ls   # Filter specific file system calls"
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                ]
-            },
-            {
-                "id": "linux-part-2",
-                "partNumber": 2,
-                "title": "Memory Subsystem & Storage Engineering",
-                "subtitle": "Virtual Memory, Page Cache, Swap, Ext4/XFS & Disk I/O Performance",
-                "chapters": [
-                    {
-                        "id": "linux-ch-2-memory",
-                        "chapterNumber": "Chapter 2",
-                        "title": "Virtual Memory & Page Cache",
-                        "sections": [
-                            {
-                                "id": "linux-sec-2-1-pagecache",
-                                "sectionNumber": "2.1",
-                                "title": "Page Cache, Dirty Pages & Flush Daemon (wb_work)",
-                                "sourceDocument": "Linux Disk Engineering Booklet",
-                                "sourcePage": 5,
-                                "blocks": [
-                                    {
-                                        "id": "linux-blk-2-1-mech",
-                                        "blockType": "mechanism",
-                                        "title": "Dirty Page Writeback Mechanics",
-                                        "content": "Writes to disk files modify pages in RAM (Page Cache) marked as 'dirty'. Kernel background worker threads (flusher threads) asynchronously sync dirty pages to block storage based on /proc/sys/vm/dirty_background_ratio and dirty_ratio thresholds."
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                ]
-            }
-        ]
-    }
-    with open(os.path.join(OUT_DIR, "linux_handbook.json"), "w", encoding="utf-8") as f:
-        json.dump(handbook, f, indent=2)
-    print("Generated linux_handbook.json")
+    import build_go_and_linux_handbooks
+    build_go_and_linux_handbooks.build_linux_handbook()
 
 # ==============================================================================
 # 8. NETWORKING HANDBOOK
@@ -451,56 +373,8 @@ def build_kubernetes_handbook():
 # 10. GO HANDBOOK
 # ==============================================================================
 def build_go_handbook():
-    handbook = {
-        "id": "go-handbook",
-        "stackId": "go",
-        "title": "Go Systems & Microservices Engineering Handbook",
-        "subtitle": "Concurrency, Goroutines, Channels, Interfaces, Memory & HTTP Microservices",
-        "version": "2026.1.0",
-        "description": "Production Go handbook covering Goroutines, M:N Scheduler (GOMAXPROCS), Channels, Select, Mutexes, Interfaces & Value/Pointer Receivers, Slices & Memory Allocation, Context Cancellation, HTTP Microservices, and pprof Profiling.",
-        "parts": [
-            {
-                "id": "go-part-1",
-                "partNumber": 1,
-                "title": "Go Concurrency & Language Fundamentals",
-                "subtitle": "Goroutines, Channels, Select, Memory Model & Interfaces",
-                "chapters": [
-                    {
-                        "id": "go-ch-1-concurrency",
-                        "chapterNumber": "Chapter 1",
-                        "title": "Goroutines & Channel Mechanics",
-                        "sections": [
-                            {
-                                "id": "go-sec-1-1-goroutines",
-                                "sectionNumber": "1.1",
-                                "title": "M:N Go Scheduler & Stack Growth",
-                                "sourceDocument": "Go Key Concepts Guide",
-                                "sourcePage": 1,
-                                "blocks": [
-                                    {
-                                        "id": "go-blk-1-1-exp",
-                                        "blockType": "explanation",
-                                        "title": "The GMP Scheduler Engine",
-                                        "content": "Go schedules G (Goroutines) onto M (OS Threads) via P (Logical Processors). Goroutine stacks start lightweight at 2KB and dynamically grow or shrink in contiguous memory, allowing millions of concurrent goroutines per process."
-                                    },
-                                    {
-                                        "id": "go-blk-1-1-code",
-                                        "blockType": "code_example",
-                                        "title": "Worker Pool with Channels & Context Cancellation",
-                                        "codeLanguage": "go",
-                                        "content": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc worker(ctx context.Context, id int, jobs <-chan int, results chan<- int, wg *sync.WaitGroup) {\n\tdefer wg.Done()\n\tfor {\n\t\tselect {\n\t\tcase <-ctx.Done():\n\t\t\treturn\n\t\tcase j, ok := <-jobs:\n\t\t\tif !ok {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tresults <- j * 2\n\t\t}\n\t}\n}"
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                ]
-            }
-        ]
-    }
-    with open(os.path.join(OUT_DIR, "go_handbook.json"), "w", encoding="utf-8") as f:
-        json.dump(handbook, f, indent=2)
-    print("Generated go_handbook.json")
+    import build_go_and_linux_handbooks
+    build_go_and_linux_handbooks.build_go_handbook()
 
 # ==============================================================================
 # 11. GIT HANDBOOK

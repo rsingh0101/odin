@@ -3,7 +3,7 @@
   "stackId": "cicd",
   "title": "CI/CD in Production \u2014 Pipeline Engineering Reference",
   "subtitle": "Real Configs: GitHub Actions, GitLab CI, Jenkins, CodePipeline, ArgoCD, Terraform",
-  "version": "2026.2.0",
+  "version": "2026.2.1",
   "description": "Source-faithful production reference covering GitHub Actions Workflows, OIDC Keyless Cloud Auth, Container Build Hygiene & Signing, GitLab CI, Jenkins Declarative Pipelines, AWS CodePipeline/CodeDeploy Blue-Green, ArgoCD GitOps, Argo Rollouts Canaries, Terraform Infrastructure CD, and 10 Production Commandments from CICD-Production-Booklet.pdf.",
   "parts": [
     {

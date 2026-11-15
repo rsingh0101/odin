@@ -1,5 +1,6 @@
 package com.example.odin.ui
 
+import android.util.Log
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -26,7 +27,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.odin.core.datastore.SettingsStore
-import com.example.odin.core.tts.TtsEngine
+import com.example.odin.tts.TtsEngine
 import com.example.odin.home.HomeScreen
 import com.example.odin.library.LibraryScreen
 import com.example.odin.settings.SettingsScreen
@@ -34,13 +35,15 @@ import com.example.odin.tutor.TutorScreen
 import com.example.odin.tutor.TutorViewModel
 import dagger.hilt.android.EntryPointAccessors
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private const val LIBRARY_ROUTE = "library?handbookId={handbookId}&sectionId={sectionId}"
+
+private data class Tab(val id: String, val navRoute: String, val label: String, val icon: ImageVector)
 
 private val TABS = listOf(
-    Tab("library", "Handbook", Icons.Filled.Insights),
-    Tab("home", "Daily Dose", Icons.Filled.Home),
-    Tab("tutor", "Tutor", Icons.Filled.Chat),
-    Tab("settings", "Settings", Icons.Filled.Settings),
+    Tab("library", "library", "Handbook", Icons.Filled.Insights),
+    Tab("home", "home", "Daily Dose", Icons.Filled.Home),
+    Tab("tutor", "tutor", "Tutor", Icons.Filled.Chat),
+    Tab("settings", "settings", "Settings", Icons.Filled.Settings),
 )
 
 @Composable
@@ -68,7 +71,7 @@ interface AppEntryPoint {
 fun OdinNav() {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
-    val route = entry?.destination?.route
+    val currentRoute = entry?.destination?.route
     val tts = getTtsEngine()
 
     Scaffold(
@@ -76,13 +79,29 @@ fun OdinNav() {
         bottomBar = {
             NavigationBar {
                 TABS.forEach { t ->
+                    val isSelected = currentRoute == t.navRoute ||
+                            (t.id == "library" && currentRoute?.startsWith("library") == true) ||
+                            (t.id == "tutor" && currentRoute?.startsWith("tutor") == true)
+
                     NavigationBarItem(
-                        selected = route == t.route,
+                        selected = isSelected,
                         onClick = {
-                            nav.navigate(t.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
+                            try {
+                                val startId = try { nav.graph.findStartDestination().id } catch (_: Exception) { nav.graph.startDestinationId }
+                                nav.navigate(t.navRoute) {
+                                    popUpTo(startId) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            } catch (e: Exception) {
+                                Log.e("OdinNav", "Navigation error for ${t.id}: ${e.message}", e)
+                                try {
+                                    nav.navigate(t.navRoute) {
+                                        launchSingleTop = true
+                                    }
+                                } catch (e2: Exception) {
+                                    Log.e("OdinNav", "Fallback navigation failed for ${t.id}: ${e2.message}", e2)
+                                }
                             }
                         },
                         icon = { Icon(t.icon, contentDescription = null) },
@@ -92,13 +111,33 @@ fun OdinNav() {
             }
         }
     ) { pad ->
-        NavHost(nav, startDestination = "library", modifier = Modifier.padding(pad)) {
-            composable("library") {
-                LibraryScreen()
+        NavHost(nav, startDestination = LIBRARY_ROUTE, modifier = Modifier.padding(pad)) {
+            composable(
+                route = LIBRARY_ROUTE,
+                arguments = listOf(
+                    navArgument("handbookId") {
+                        type = NavType.StringType
+                        nullable = true
+                    },
+                    navArgument("sectionId") {
+                        type = NavType.StringType
+                        nullable = true
+                    }
+                )
+            ) { backStackEntry ->
+                val handbookId = backStackEntry.arguments?.getString("handbookId")
+                val sectionId = backStackEntry.arguments?.getString("sectionId")
+                LibraryScreen(
+                    initialHandbookId = handbookId,
+                    initialSectionId = sectionId
+                )
             }
             composable("home") {
                 HomeScreen(
-                    tts = tts
+                    tts = tts,
+                    onNavigateToSection = { handbookId, sectionId ->
+                        nav.navigate("library?handbookId=$handbookId&sectionId=$sectionId")
+                    }
                 )
             }
             composable(

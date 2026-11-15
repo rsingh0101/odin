@@ -3,7 +3,7 @@
   "stackId": "python",
   "title": "Python for DevOps & Language Engineering Handbook",
   "subtitle": "Language Core, OS Automation, APIs, boto3, Concurrency & Real Recipes",
-  "version": "2026.2.0",
+  "version": "2026.2.1",
   "description": "Source-faithful, production-grade reference covering Environments, Core Data Structures, Files & Context Managers, Formats, OS & CLI, Retries, HTTP APIs, boto3 AWS Automation, Concurrency, Testing, Docker, Gotchas, and 5 Real-World Recipes from Python-for-DevOps-Booklet.pdf.",
   "parts": [
     {

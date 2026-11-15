@@ -290,12 +290,31 @@ fun CodeExampleCard(block: HandbookBlockEntity) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = block.title ?: (block.codeLanguage?.uppercase() ?: "CODE EXAMPLE"),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFDBA743)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f, fill = false)
+                ) {
+                    Text(
+                        text = block.title ?: (block.codeLanguage?.uppercase() ?: "CODE EXAMPLE"),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFDBA743)
+                    )
+                    if (!block.title.isNullOrBlank() && !block.codeLanguage.isNullOrBlank()) {
+                        Surface(
+                            color = Color(0xFF2A2A36),
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text(
+                                text = block.codeLanguage.uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.LightGray,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
 
                 IconButton(
                     onClick = {

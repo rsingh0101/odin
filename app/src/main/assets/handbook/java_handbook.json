@@ -3,7 +3,7 @@
   "stackId": "java",
   "title": "DSA and Core Programming in Java \u2014 Complete Track",
   "subtitle": "Complete Track Compendium, Phases 1 to 5",
-  "version": "2026.2.0",
+  "version": "2026.2.1",
   "description": "Complete track compendium covering JVM Memory Model, Bytecode Execution, Generics & Type Erasure, Contiguous Memory & Cache Locality, ArrayList vs LinkedList, Stacks & Queues, Hashing & HashDoS defenses, Trees, Balanced Rotations, Heaps, Tries, Graphs, Sorting & JDK TimSort, Binary Search, Divide & Conquer, Dynamic Programming, Greedy, Concurrency & JMM, Amortized Analysis, Space-Time Trade-offs, Capstone LRU Cache & Token-Bucket Rate Limiter, and Big-O Quick Reference from DSA-Java-Complete-Track-Phases1-5.pdf.",
   "parts": [
     {

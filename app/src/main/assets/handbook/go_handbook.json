@@ -3,39 +3,1088 @@
   "stackId": "go",
   "title": "Go Systems & Microservices Engineering Handbook",
   "subtitle": "Concurrency, Goroutines, Channels, Interfaces, Memory & HTTP Microservices",
-  "version": "2026.1.0",
-  "description": "Production Go handbook covering Goroutines, M:N Scheduler (GOMAXPROCS), Channels, Select, Mutexes, Interfaces & Value/Pointer Receivers, Slices & Memory Allocation, Context Cancellation, HTTP Microservices, and pprof Profiling.",
+  "version": "2026.11.3",
+  "description": "Comprehensive Go systems and microservices handbook covering Toolchain, Modules, Language Fundamentals, Composite Types, Methods & Interfaces, Error Handling, Generics, Concurrency & Scheduler, Standard Library Essentials, Tooling & Layout, Performance & Iterators, and Idioms & Pitfalls Checklist.",
   "parts": [
     {
       "id": "go-part-1",
       "partNumber": 1,
-      "title": "Go Concurrency & Language Fundamentals",
-      "subtitle": "Goroutines, Channels, Select, Memory Model & Interfaces",
+      "title": "Getting Started & Project Layout",
+      "subtitle": "Toolchain, Modules, Program Structure & Package Organization",
       "chapters": [
         {
-          "id": "go-ch-1-concurrency",
+          "id": "go-ch-1-toolchain",
           "chapterNumber": "Chapter 1",
-          "title": "Goroutines & Channel Mechanics",
+          "title": "Toolchain & Module Management",
           "sections": [
             {
-              "id": "go-sec-1-1-goroutines",
+              "id": "go-sec-1-1-toolchain",
               "sectionNumber": "1.1",
-              "title": "M:N Go Scheduler & Stack Growth",
-              "sourceDocument": "Go Key Concepts Guide",
-              "sourcePage": 1,
+              "title": "The Go Toolchain in Five Commands",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 4,
               "blocks": [
                 {
                   "id": "go-blk-1-1-exp",
+                  "blockType": "explanation",
+                  "title": "Unified Toolchain Architecture",
+                  "content": "Go delivers a single self-contained binary toolchain (`go`). It eliminates external build systems by integrating compilation (`go build`), test execution (`go test`), static analysis (`go vet`), and strict canonical code formatting (`gofmt`). `gofmt` is mandatory in Go culture, eliminating code formatting debates entirely."
+                },
+                {
+                  "id": "go-blk-1-1-cmd",
+                  "blockType": "code_example",
+                  "title": "Essential Toolchain Workflow Commands",
+                  "codeLanguage": "bash",
+                  "content": "go run main.go                     # Compile to temporary directory and execute\ngo build ./...                     # Compile all packages in the current module\ngo test -race -cover ./...         # Run tests with data race detector and code coverage\ngo vet ./...                      # Static analysis for correctness and subtle bugs\ngofmt -w .                         # Formats all Go source files recursively in place"
+                },
+                {
+                  "id": "go-blk-1-1-chk",
+                  "blockType": "production_checklist",
+                  "title": "Toolchain CI Integration Checklist",
+                  "content": "1. Run `gofmt -l .` or `goimports -l .` in CI; fail if any files require formatting.\n2. Always pass `-race` to `go test` in CI to catch concurrent memory corruption.\n3. Execute `go vet ./...` and `staticcheck ./...` on every pull request."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-1-2-modules",
+              "sectionNumber": "1.2",
+              "title": "Modules, Dependency Locking & Workspaces",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "go-blk-1-2-exp",
+                  "blockType": "explanation",
+                  "title": "Go Modules & Integrity Verification",
+                  "content": "A Go module is a versioned tree of packages defined by a `go.mod` file at its root. `go.sum` contains cryptographic hashes of dependencies to guarantee reproducible builds. Major version releases (`v2+`) change the import path itself (e.g. `example.com/lib/v2`), allowing multiple major versions to coexist safely within a single build graph. `go work` enables multi-module local development without modifying `go.mod` files."
+                },
+                {
+                  "id": "go-blk-1-2-code",
+                  "blockType": "code_example",
+                  "title": "Module Commands & Multi-Module Workspace",
+                  "codeLanguage": "bash",
+                  "content": "go mod init example.com/hello      # Initialize new module\ngo get github.com/google/uuid      # Add dependency, update go.mod and go.sum\ngo mod tidy                        # Prune unused dependencies and sync go.mod/go.sum\ngo work init ./app ./lib           # Local workspace linking ./app to local ./lib"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-1-3-structure",
+              "sectionNumber": "1.3",
+              "title": "Program Structure & Package Export Rules",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "go-blk-1-3-exp",
+                  "blockType": "explanation",
+                  "title": "Package Declaration & Export Visibility",
+                  "content": "Executable binaries require `package main` and an explicit `func main()`. Export visibility is determined strictly by identifier capitalization: identifiers starting with an uppercase letter (`User`, `GetName`) are public/exported; lowercase identifiers (`user`, `getName`) are package-private. Code within `internal/` subdirectories is compiler-enforced private to the parent directory tree."
+                },
+                {
+                  "id": "go-blk-1-3-code",
+                  "blockType": "code_example",
+                  "title": "Idiomatic Main Package Scaffolding",
+                  "codeLanguage": "go",
+                  "content": "package main\n\nimport (\n\t\"fmt\"\n\t\"example.com/hello/internal/config\"\n)\n\nfunc main() {\n\tcfg := config.Load()\n\tfmt.Println(\"Server starting on port:\", cfg.Port)\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-2",
+      "partNumber": 2,
+      "title": "Language Fundamentals",
+      "subtitle": "Variables, Types, Control Flow, Functions & Defer Mechanics",
+      "chapters": [
+        {
+          "id": "go-ch-2-fundamentals",
+          "chapterNumber": "Chapter 2",
+          "title": "Variables, Flow & Defer",
+          "sections": [
+            {
+              "id": "go-sec-2-1-variables",
+              "sectionNumber": "2.1",
+              "title": "Variables, Zero Values, Constants & iota",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "go-blk-2-1-exp",
+                  "blockType": "explanation",
+                  "title": "Zero Value Guarantee & iota Enumerations",
+                  "content": "Go guarantees every declared variable is initialized to its type's zero value (`0`, `false`, `\"\"`, or `nil`). Short variable declaration (`:=`) infers type inside functions. `const` declarations can be typed or untyped (allowing high-precision arithmetic). `iota` provides sequential integer enumeration inside `const` blocks."
+                },
+                {
+                  "id": "go-blk-2-1-code",
+                  "blockType": "code_example",
+                  "title": "Zero Values & Bitwise iota Constants",
+                  "codeLanguage": "go",
+                  "content": "package main\n\ntype Flags int\n\nconst (\n\tRead Flags = 1 << iota // 1 << 0 == 1\n\tWrite                  // 1 << 1 == 2\n\tExec                   // 1 << 2 == 4\n)\n\nfunc main() {\n\tvar count int          // Zero value: 0\n\tvar name string        // Zero value: \"\"\n\tstatus := Read | Write // Short declaration\n\t_ = status\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-2-2-types",
+              "sectionNumber": "2.2",
+              "title": "Basic Types, Conversions & UTF-8 Runes",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "go-blk-2-2-exp",
+                  "blockType": "explanation",
+                  "title": "Type Safety & Unicode Rune Representation",
+                  "content": "Go requires explicit type conversions between numeric types (e.g. `int32` to `int64`). Strings are immutable byte slices (`[]byte`). A `rune` is an alias for `int32` representing a single Unicode code point. Iterating strings with `range` decodes UTF-8 runes automatically."
+                },
+                {
+                  "id": "go-blk-2-2-code",
+                  "blockType": "code_example",
+                  "title": "Rune Iteration vs Byte Indexing",
+                  "codeLanguage": "go",
+                  "content": "s := \"Hello, \u4e16\u754c\"\nfor i, r := range s {\n\t// r is a rune (int32), i is byte offset\n\tfmt.Printf(\"Character %c at byte %d\\n\", r, i)\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-2-3-controlflow",
+              "sectionNumber": "2.3",
+              "title": "Control Flow: If Init, Loops & Switch",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "go-blk-2-3-exp",
+                  "blockType": "explanation",
+                  "title": "Scoped Init Statements & Switch Evaluation",
+                  "content": "`if` and `switch` statements accept an optional initialization statement before the condition, scoping temporary variables to the block. `for` is Go's sole looping construct (handling standard 3-clause loops, while-style loops, and range iterations). Go `switch` cases break automatically without requiring explicit `break` keywords."
+                },
+                {
+                  "id": "go-blk-2-3-code",
+                  "blockType": "code_example",
+                  "title": "If Init & Switch Expressions",
+                  "codeLanguage": "go",
+                  "content": "if err := doWork(); err != nil {\n\treturn fmt.Errorf(\"failed: %w\", err)\n}\n\nswitch val := getValue(); {\ncase val < 0:\n\tfmt.Println(\"Negative\")\ncase val > 0:\n\tfmt.Println(\"Positive\")\ndefault:\n\tfmt.Println(\"Zero\")\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-2-4-functions",
+              "sectionNumber": "2.4",
+              "title": "Functions, Multiple Returns & Closures",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "go-blk-2-4-exp",
+                  "blockType": "explanation",
+                  "title": "Multiple Return Values & Lexical Closures",
+                  "content": "Go functions support multiple return values, enabling clean `(result, error)` tuples. Functions are first-class values and can capture state in anonymous closures. Variadic parameters (`...T`) receive slice instances of argument lists inside the function."
+                },
+                {
+                  "id": "go-blk-2-4-code",
+                  "blockType": "code_example",
+                  "title": "Closure State Capture",
+                  "codeLanguage": "go",
+                  "content": "func makeCounter() func() int {\n\tn := 0\n\treturn func() int {\n\t\tn++\n\t\treturn n\n\t}\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-2-5-defer",
+              "sectionNumber": "2.5",
+              "title": "Defer Mechanics & LIFO Execution Order",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "go-blk-2-5-exp",
+                  "blockType": "explanation",
+                  "title": "Deferred Execution & Argument Evaluation Timing",
+                  "content": "`defer` schedules a function call to execute immediately before the surrounding function returns. Multiple deferred calls execute in Last-In, First-Out (LIFO) order. Deferred function arguments are evaluated immediately when `defer` is called, not when the function executes. Deferred functions can modify named return values."
+                },
+                {
+                  "id": "go-blk-2-5-code",
+                  "blockType": "code_example",
+                  "title": "Safe File Operations with Defer",
+                  "codeLanguage": "go",
+                  "content": "func processFile(path string) (err error) {\n\tf, err := os.Open(path)\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer func() {\n\t\tif closeErr := f.Close(); err == nil {\n\t\t\terr = closeErr // Capture close error on return\n\t\t}\n\t}()\n\treturn process(f)\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-3",
+      "partNumber": 3,
+      "title": "Composite Types & Memory Layout",
+      "subtitle": "Arrays, Slices, Maps, Structs & Pointers",
+      "chapters": [
+        {
+          "id": "go-ch-3-composites",
+          "chapterNumber": "Chapter 3",
+          "title": "Slices, Maps & Pointers",
+          "sections": [
+            {
+              "id": "go-sec-3-1-slices",
+              "sectionNumber": "3.1",
+              "title": "Slices, Header Mechanics & Capacity Growth",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "go-blk-3-1-exp",
+                  "blockType": "explanation",
+                  "title": "Slice Header Anatomy & Sub-Slice Sharing",
+                  "content": "A Go slice is a 24-byte struct containing a pointer to an underlying array, length (`len`), and capacity (`cap`). Sub-slicing (`s[i:j]`) shares the same underlying memory array. `append` reuses the array if `len < cap`; when capacity is exhausted, it allocates a new larger array, leading to unexpected memory aliasing if slices are modified concurrently."
+                },
+                {
+                  "id": "go-blk-3-1-code",
+                  "blockType": "code_example",
+                  "title": "Preallocation & Three-Index Slicing",
+                  "codeLanguage": "go",
+                  "content": "s := make([]int, 0, 100) // Preallocate capacity to prevent reallocations\ns = append(s, 1, 2, 3)\n\n// 3-index slice clips capacity: s[low:high:max]\nsub := s[0:2:2] // cap(sub) == 2, appending to sub forces allocation!"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-3-2-maps",
+              "sectionNumber": "3.2",
+              "title": "Maps, Lookup Idiom & Concurrency Hazards",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "go-blk-3-2-exp",
+                  "blockType": "explanation",
+                  "title": "Map Hash Table Mechanics & Nil Map Panics",
+                  "content": "Go maps are hash tables stored as pointers to `hmap` structs. Reading a missing key returns the element type's zero value; the two-value lookup (`v, ok := m[k]`) distinguishes missing keys from stored zero values. Reading a `nil` map returns zero values, but writing to a `nil` map causes a fatal panic. Concurrent map read/write access crashes the process."
+                },
+                {
+                  "id": "go-blk-3-2-code",
+                  "blockType": "code_example",
+                  "title": "Thread-Safe Map Protection with Mutex",
+                  "codeLanguage": "go",
+                  "content": "type SafeMap struct {\n\tmu sync.RWMutex\n\tm  map[string]int\n}\n\nfunc (s *SafeMap) Get(k string) (int, bool) {\n\ts.mu.RLock()\n\tdefer s.mu.RUnlock()\n\tv, ok := s.m[k]\n\treturn v, ok\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-3-3-structs",
+              "sectionNumber": "3.3",
+              "title": "Structs, Embedding & Field Alignment",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 10,
+              "blocks": [
+                {
+                  "id": "go-blk-3-3-exp",
+                  "blockType": "explanation",
+                  "title": "Struct Composition & Memory Padding",
+                  "content": "Go structs group named fields. Embedding a struct inside another promotes its fields and methods (composition over inheritance). Struct fields are memory-aligned according to target CPU architecture; ordering fields from largest to smallest minimizes padding byte overhead."
+                },
+                {
+                  "id": "go-blk-3-3-code",
+                  "blockType": "code_example",
+                  "title": "Struct Embedding & Tags",
+                  "codeLanguage": "go",
+                  "content": "type Base struct {\n\tID int64 `json:\"id\"`\n}\n\ntype User struct {\n\tBase        // Embedded struct\n\tName string `json:\"name\"`\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-3-4-pointers",
+              "sectionNumber": "3.4",
+              "title": "Pointers & Pass-By-Value Semantics",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 10,
+              "blocks": [
+                {
+                  "id": "go-blk-3-4-exp",
+                  "blockType": "explanation",
+                  "title": "Value Copying vs Pointer Sharing",
+                  "content": "Go is strictly pass-by-value. Pointers (`*T`) pass memory addresses, allowing functions to mutate caller state. Small structs should be passed by value to avoid pointer indirection and keep allocations on the goroutine stack."
+                },
+                {
+                  "id": "go-blk-3-4-code",
+                  "blockType": "code_example",
+                  "title": "Pointer Receiver vs Value Copy",
+                  "codeLanguage": "go",
+                  "content": "func update(n *int) { *n += 10 }\n\nx := 5\nupdate(&x) // x is now 15"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-4",
+      "partNumber": 4,
+      "title": "Methods & Interfaces",
+      "subtitle": "Receivers, Implicit Interfaces & Type Assertions",
+      "chapters": [
+        {
+          "id": "go-ch-4-interfaces",
+          "chapterNumber": "Chapter 4",
+          "title": "Interfaces & Polymorphism",
+          "sections": [
+            {
+              "id": "go-sec-4-1-methods",
+              "sectionNumber": "4.1",
+              "title": "Methods & Receiver Type Rules",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 12,
+              "blocks": [
+                {
+                  "id": "go-blk-4-1-exp",
+                  "blockType": "explanation",
+                  "title": "Value vs Pointer Receiver Guidelines",
+                  "content": "Methods attach functions to custom types. Use pointer receivers (`*T`) if the method mutates the receiver or if the struct is large. Maintain receiver consistency: if any method of a type requires a pointer receiver, all methods on that type should use pointer receivers."
+                },
+                {
+                  "id": "go-blk-4-1-code",
+                  "blockType": "code_example",
+                  "title": "Pointer Receiver Method",
+                  "codeLanguage": "go",
+                  "content": "type Counter struct{ n int }\nfunc (c *Counter) Inc() { c.n++ }"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-4-2-interfaces",
+              "sectionNumber": "4.2",
+              "title": "Implicit Interface Satisfaction & Small Interfaces",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 12,
+              "blocks": [
+                {
+                  "id": "go-blk-4-2-exp",
+                  "blockType": "explanation",
+                  "title": "Implicit Satisfaction & Consumer-Side Definition",
+                  "content": "Interfaces are satisfied implicitly: a type implements an interface simply by possessing matching method signatures. Idiomatic Go defines small interfaces (1-2 methods) at the consumption site, accepting interfaces and returning concrete types."
+                },
+                {
+                  "id": "go-blk-4-2-code",
+                  "blockType": "code_example",
+                  "title": "Standard io.Reader Interface",
+                  "codeLanguage": "go",
+                  "content": "type Reader interface {\n\tRead(p []byte) (n int, err error)\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-4-3-nilinterface",
+              "sectionNumber": "4.3",
+              "title": "Interface Values & The Classic Typed Nil Trap",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 13,
+              "blocks": [
+                {
+                  "id": "go-blk-4-3-exp",
+                  "blockType": "explanation",
+                  "title": "Interface Tuple Anatomy & Non-Nil Trap",
+                  "content": "An interface value is internally a 2-pointer tuple: `(type, value)`. An interface is `nil` ONLY if both type and value are `nil`. Storing a `nil` pointer of a concrete type (`*MyError`) inside an `error` interface results in a non-nil interface (`( *MyError, nil ) != nil`), causing subtle bugs."
+                },
+                {
+                  "id": "go-blk-4-3-code",
+                  "blockType": "code_example",
+                  "title": "The Typed Nil Bug & Fix",
+                  "codeLanguage": "go",
+                  "content": "func getErr() error {\n\tvar err *MyCustomErr = nil\n\treturn err // TRAP: Returns non-nil interface!\n}\n\n// Correct fix: Return explicit literal nil\nfunc getErrFixed() error {\n\treturn nil\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-4-4-typeswitches",
+              "sectionNumber": "4.4",
+              "title": "Type Assertions & Type Switches",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 13,
+              "blocks": [
+                {
+                  "id": "go-blk-4-4-exp",
+                  "blockType": "explanation",
+                  "title": "Dynamic Type Inspection",
+                  "content": "Type assertions (`v, ok := i.(T)`) extract concrete types from interfaces. A type switch (`switch v := i.(type)`) dispatches dynamically based on the underlying interface type."
+                },
+                {
+                  "id": "go-blk-4-4-code",
+                  "blockType": "code_example",
+                  "title": "Type Switch Example",
+                  "codeLanguage": "go",
+                  "content": "switch v := i.(type) {\ncase int:\n\tfmt.Println(\"Integer:\", v)\ncase string:\n\tfmt.Println(\"String:\", v)\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-5",
+      "partNumber": 5,
+      "title": "Error Handling",
+      "subtitle": "Errors as Values, Wrapping, Sentinel Checking & Recover",
+      "chapters": [
+        {
+          "id": "go-ch-5-errors",
+          "chapterNumber": "Chapter 5",
+          "title": "Errors & Panics",
+          "sections": [
+            {
+              "id": "go-sec-5-1-errors",
+              "sectionNumber": "5.1",
+              "title": "Errors Are Values & Immediate Checking",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 14,
+              "blocks": [
+                {
+                  "id": "go-blk-5-1-exp",
+                  "blockType": "explanation",
+                  "title": "Explicit Error Values",
+                  "content": "Errors in Go are ordinary values implementing the `error` interface (`Error() string`). Functions return errors as their final return value, and callers check them immediately (`if err != nil`)."
+                },
+                {
+                  "id": "go-blk-5-1-code",
+                  "blockType": "code_example",
+                  "title": "Idiomatic Error Check",
+                  "codeLanguage": "go",
+                  "content": "f, err := os.Open(\"file.txt\")\nif err != nil {\n\treturn fmt.Errorf(\"open failed: %w\", err)\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-5-2-wrapping",
+              "sectionNumber": "5.2",
+              "title": "Error Wrapping (%w), errors.Is & errors.As",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 14,
+              "blocks": [
+                {
+                  "id": "go-blk-5-2-exp",
+                  "blockType": "explanation",
+                  "title": "Error Chains & Unwrapping Inspection",
+                  "content": "`fmt.Errorf(\"%w\", err)` wraps an error, building an error chain. `errors.Is` inspects the chain for target sentinel errors. `errors.As` finds and extracts specific custom error types from the chain."
+                },
+                {
+                  "id": "go-blk-5-2-code",
+                  "blockType": "code_example",
+                  "title": "errors.Is and errors.As",
+                  "codeLanguage": "go",
+                  "content": "if errors.Is(err, os.ErrNotExist) {\n\tfmt.Println(\"File missing\")\n}\n\nvar pathErr *os.PathError\nif errors.As(err, &pathErr) {\n\tfmt.Println(\"Path:\", pathErr.Path)\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-5-3-panic",
+              "sectionNumber": "5.3",
+              "title": "Panic, Recover & Recovery Middleware",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 15,
+              "blocks": [
+                {
+                  "id": "go-blk-5-3-exp",
+                  "blockType": "explanation",
+                  "title": "Panic Semantics & Deferred Recover",
+                  "content": "`panic` stops normal flow for unrecoverable programmer errors. A deferred function calling `recover()` can intercept a panic and restore control flow, commonly used in HTTP server middleware to prevent server crashes."
+                },
+                {
+                  "id": "go-blk-5-3-code",
+                  "blockType": "code_example",
+                  "title": "Panic Recovery Middleware",
+                  "codeLanguage": "go",
+                  "content": "func recoverMiddleware(next http.Handler) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tdefer func() {\n\t\t\tif err := recover(); err != nil {\n\t\t\t\thttp.Error(w, \"Internal Error\", 500)\n\t\t\t}\n\t\t}()\n\t\tnext.ServeHTTP(w, r)\n\t})\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-6",
+      "partNumber": 6,
+      "title": "Generics (Go 1.18+)",
+      "subtitle": "Type Parameters, Constraints & Design Guidelines",
+      "chapters": [
+        {
+          "id": "go-ch-6-generics",
+          "chapterNumber": "Chapter 6",
+          "title": "Generics & Constraints",
+          "sections": [
+            {
+              "id": "go-sec-6-1-typeparams",
+              "sectionNumber": "6.1",
+              "title": "Type Parameters, Constraints & ~T Approximation",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 16,
+              "blocks": [
+                {
+                  "id": "go-blk-6-1-exp",
+                  "blockType": "explanation",
+                  "title": "Type Parameters & Type Sets",
+                  "content": "Generics allow functions and types to operate over sets of types using type parameters `[T Constraint]`. Predefined constraints include `any` and `comparable`. `~T` matches any type whose underlying type is `T`."
+                },
+                {
+                  "id": "go-blk-6-1-code",
+                  "blockType": "code_example",
+                  "title": "Generic Min Function",
+                  "codeLanguage": "go",
+                  "content": "type Number interface {\n\t~int | ~float64\n}\n\nfunc Min[T Number](a, b T) T {\n\tif a < b { return a }\n\treturn b\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-6-2-generictypes",
+              "sectionNumber": "6.2",
+              "title": "Generic Data Structures",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 16,
+              "blocks": [
+                {
+                  "id": "go-blk-6-2-exp",
+                  "blockType": "explanation",
+                  "title": "Generic Containers",
+                  "content": "Generics enable type-safe reusable data structures like sets, trees, and worker channels without interface boxing or type assertion overhead."
+                },
+                {
+                  "id": "go-blk-6-2-code",
+                  "blockType": "code_example",
+                  "title": "Generic Set Type",
+                  "codeLanguage": "go",
+                  "content": "type Set[K comparable] map[K]struct{}\n\nfunc (s Set[K]) Add(k K) {\n\ts[k] = struct{}{}\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-6-3-genericguidelines",
+              "sectionNumber": "6.3",
+              "title": "Generic Usage Guidelines & Anti-Patterns",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 17,
+              "blocks": [
+                {
+                  "id": "go-blk-6-3-exp",
+                  "blockType": "explanation",
+                  "title": "When to Use Generics",
+                  "content": "Use generics for data structures and utility functions operating on slice/map elements regardless of type. Do NOT use generics when interfaces or simple concrete types suffice."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-7",
+      "partNumber": 7,
+      "title": "Concurrency & Runtime Mechanics",
+      "subtitle": "Goroutines, Channels, Select, Sync & Context",
+      "chapters": [
+        {
+          "id": "go-ch-7-concurrency",
+          "chapterNumber": "Chapter 7",
+          "title": "Goroutines & Synchronization",
+          "sections": [
+            {
+              "id": "go-sec-1-1-goroutines",
+              "sectionNumber": "7.1",
+              "title": "M:N Go Scheduler & Stack Growth",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 18,
+              "blocks": [
+                {
+                  "id": "go-blk-7-1-exp",
                   "blockType": "explanation",
                   "title": "The GMP Scheduler Engine",
                   "content": "Go schedules G (Goroutines) onto M (OS Threads) via P (Logical Processors). Goroutine stacks start lightweight at 2KB and dynamically grow or shrink in contiguous memory, allowing millions of concurrent goroutines per process."
                 },
                 {
-                  "id": "go-blk-1-1-code",
+                  "id": "go-blk-7-1-code",
                   "blockType": "code_example",
                   "title": "Worker Pool with Channels & Context Cancellation",
                   "codeLanguage": "go",
-                  "content": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc worker(ctx context.Context, id int, jobs <-chan int, results chan<- int, wg *sync.WaitGroup) {\n\tdefer wg.Done()\n\tfor {\n\t\tselect {\n\t\tcase <-ctx.Done():\n\t\t\treturn\n\t\tcase j, ok := <-jobs:\n\t\t\tif !ok {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tresults <- j * 2\n\t\t}\n\t}\n}"
+                  "content": "package main\n\nimport (\n\t\"context\"\n\t\"sync\"\n)\n\nfunc worker(ctx context.Context, id int, jobs <-chan int, results chan<- int, wg *sync.WaitGroup) {\n\tdefer wg.Done()\n\tfor {\n\t\tselect {\n\t\tcase <-ctx.Done():\n\t\t\treturn\n\t\tcase j, ok := <-jobs:\n\t\t\tif !ok {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tresults <- j * 2\n\t\t}\n\t}\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-7-2-channels",
+              "sectionNumber": "7.2",
+              "title": "Channel Mechanics & Closed State Rules",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 18,
+              "blocks": [
+                {
+                  "id": "go-blk-7-2-exp",
+                  "blockType": "explanation",
+                  "title": "Channel Types & Rules",
+                  "content": "Unbuffered channels synchronize sender and receiver instantly. Buffered channels queue values up to capacity. Closing a channel signals completion; receiving from a closed channel returns zero values immediately. Sending on or closing a closed channel causes a panic."
+                },
+                {
+                  "id": "go-blk-7-2-code",
+                  "blockType": "code_example",
+                  "title": "Channel Idiom",
+                  "codeLanguage": "go",
+                  "content": "ch := make(chan int, 10)\nch <- 42\nclose(ch)\nv, ok := <-ch // v == 42, ok == true\nv2, ok2 := <-ch // v2 == 0, ok2 == false"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-7-3-select",
+              "sectionNumber": "7.3",
+              "title": "Select Multiplexing & Non-Blocking I/O",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 19,
+              "blocks": [
+                {
+                  "id": "go-blk-7-3-exp",
+                  "blockType": "explanation",
+                  "title": "Select Statement Mechanics",
+                  "content": "`select` waits on multiple channel operations simultaneously. If multiple cases are ready, one is chosen at random. A `default` case enables non-blocking channel operations."
+                },
+                {
+                  "id": "go-blk-7-3-code",
+                  "blockType": "code_example",
+                  "title": "Select with Timeout",
+                  "codeLanguage": "go",
+                  "content": "select {\ncase msg := <-ch:\n\tfmt.Println(msg)\ncase <-time.After(1 * time.Second):\n\tfmt.Println(\"Timeout\")\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-7-4-waitgroup",
+              "sectionNumber": "7.4",
+              "title": "WaitGroup & errgroup Concurrency Control",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 19,
+              "blocks": [
+                {
+                  "id": "go-blk-7-4-exp",
+                  "blockType": "explanation",
+                  "title": "Goroutine Synchronization Utilities",
+                  "content": "`sync.WaitGroup` waits for a collection of goroutines to finish. `golang.org/x/sync/errgroup` manages subtask error propagation and bounded worker parallelism (`SetLimit`)."
+                },
+                {
+                  "id": "go-blk-7-4-code",
+                  "blockType": "code_example",
+                  "title": "errgroup Bounded Execution",
+                  "codeLanguage": "go",
+                  "content": "g, ctx := errgroup.WithContext(ctx)\ng.SetLimit(10) // Limit to 10 concurrent goroutines\nfor _, url := range urls {\n\turl := url\n\tg.Go(func() error {\n\t\treturn fetch(ctx, url)\n\t})\n}\nif err := g.Wait(); err != nil {\n\tlog.Fatal(err)\n}"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-7-5-sync",
+              "sectionNumber": "7.5",
+              "title": "Mutexes & Atomic Operations",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 19,
+              "blocks": [
+                {
+                  "id": "go-blk-7-5-exp",
+                  "blockType": "explanation",
+                  "title": "Mutual Exclusion & Race Detector",
+                  "content": "`sync.Mutex` and `sync.RWMutex` protect shared memory state. Passing a struct containing a mutex by value copies its lock state, causing bugs; always pass pointers. `go test -race` detects data races at runtime."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-7-6-context",
+              "sectionNumber": "7.6",
+              "title": "Context Cancellation, Deadlines & Values",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 20,
+              "blocks": [
+                {
+                  "id": "go-blk-7-6-exp",
+                  "blockType": "explanation",
+                  "title": "Context Propagation Guidelines",
+                  "content": "`context.Context` carries timeouts, cancellation signals, and request-scoped values down call chains. Always call the returned `cancel()` function (via `defer cancel()`) to prevent resource leaks."
+                },
+                {
+                  "id": "go-blk-7-6-code",
+                  "blockType": "code_example",
+                  "title": "Context Timeout Pattern",
+                  "codeLanguage": "go",
+                  "content": "ctx, cancel := context.WithTimeout(parentCtx, 2*time.Second)\ndefer cancel()\n\nreq, _ := http.NewRequestWithContext(ctx, \"GET\", url, nil)\nresp, err := client.Do(req)"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-7-7-patterns",
+              "sectionNumber": "7.7",
+              "title": "Pipeline, Fan-Out & Worker Pool Patterns",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 21,
+              "blocks": [
+                {
+                  "id": "go-blk-7-7-exp",
+                  "blockType": "explanation",
+                  "title": "Production Concurrency Patterns",
+                  "content": "Pipelines connect stages via channels where each stage closes its output channel. Fan-out runs multiple goroutines reading from one channel; fan-in merges multiple input channels into a single output."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-8",
+      "partNumber": 8,
+      "title": "Standard Library Essentials",
+      "subtitle": "Formatting, I/O, JSON, Time, HTTP, Slog & Testing",
+      "chapters": [
+        {
+          "id": "go-ch-8-stdlib",
+          "chapterNumber": "Chapter 8",
+          "title": "Standard Library Packages",
+          "sections": [
+            {
+              "id": "go-sec-8-1-fmt",
+              "sectionNumber": "8.1",
+              "title": "Fmt Verbs & String Building",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 22,
+              "blocks": [
+                {
+                  "id": "go-blk-8-1-exp",
+                  "blockType": "explanation",
+                  "title": "Fmt Verbs & strings.Builder",
+                  "content": "Use `%v` for default format, `%+v` for struct fields, `%#v` for Go syntax, `%T` for type, and `%w` for error wrapping. Use `strings.Builder` for efficient loop string concatenation instead of `+=` which copies memory $O(n^2)$."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-8-2-strings",
+              "sectionNumber": "8.2",
+              "title": "Streaming I/O: io.Reader & io.Writer Composition",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 22,
+              "blocks": [
+                {
+                  "id": "go-blk-8-2-exp",
+                  "blockType": "explanation",
+                  "title": "Reader/Writer Interface Composition",
+                  "content": "`io.Reader` and `io.Writer` allow composable streaming across files, network sockets, HTTP bodies, and compression streams without loading full payloads into RAM."
+                },
+                {
+                  "id": "go-blk-8-2-code",
+                  "blockType": "code_example",
+                  "title": "Streaming Gzip Copy",
+                  "codeLanguage": "go",
+                  "content": "f, _ := os.Open(\"data.gz\")\ndefer f.Close()\nzr, _ := gzip.NewReader(f)\ndefer zr.Close()\nio.Copy(os.Stdout, zr)"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-8-3-json",
+              "sectionNumber": "8.3",
+              "title": "Data Serialization (encoding/json)",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 23,
+              "blocks": [
+                {
+                  "id": "go-blk-8-3-exp",
+                  "blockType": "explanation",
+                  "title": "JSON Struct Tags & Unexported Trap",
+                  "content": "JSON tags configure key serialization (`json:\"name,omitempty\"`). Unexported fields are SILENTLY ignored by `json.Marshal` and `Unmarshal`. `json.Decoder` handles streaming payloads cleanly."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-8-4-time",
+              "sectionNumber": "8.4",
+              "title": "Time Package & Monotonic Clock Readings",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 24,
+              "blocks": [
+                {
+                  "id": "go-blk-8-4-exp",
+                  "blockType": "explanation",
+                  "title": "Monotonic Clocks & Time Formatting",
+                  "content": "`time.Now()` carries a monotonic clock reading immune to system wall-clock adjustments. Go time formatting uses the reference date: `Mon Jan 2 15:04:05 MST 2006`."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-8-5-nethttp",
+              "sectionNumber": "8.5",
+              "title": "HTTP Microservices (net/http Go 1.22+)",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 24,
+              "blocks": [
+                {
+                  "id": "go-blk-8-5-exp",
+                  "blockType": "explanation",
+                  "title": "Go 1.22 Routing & HTTP Server Best Practices",
+                  "content": "Go 1.22 enhanced `http.ServeMux` with method matching and path parameters (`GET /items/{id}`). HTTP servers must configure explicit header and read timeouts. Clients must drain and close `resp.Body` to reuse connections."
+                },
+                {
+                  "id": "go-blk-8-5-code",
+                  "blockType": "code_example",
+                  "title": "Go 1.22 HTTP Server",
+                  "codeLanguage": "go",
+                  "content": "mux := http.NewServeMux()\nmux.HandleFunc(\"GET /items/{id}\", func(w http.ResponseWriter, r *http.Request) {\n\tid := r.PathValue(\"id\")\n\tfmt.Fprintf(w, \"Item %s\", id)\n})\nsrv := &http.Server{Addr: \":8080\", Handler: mux, ReadHeaderTimeout: 5 * time.Second}\nlog.Fatal(srv.ListenAndServe())"
+                }
+              ]
+            },
+            {
+              "id": "go-sec-8-6-slog",
+              "sectionNumber": "8.6",
+              "title": "Structured Logging with log/slog",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 25,
+              "blocks": [
+                {
+                  "id": "go-blk-8-6-exp",
+                  "blockType": "explanation",
+                  "title": "Structured Log Output",
+                  "content": "Go 1.21 introduced `log/slog` for fast structured JSON and text logging with context attributes."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-8-7-testing",
+              "sectionNumber": "8.7",
+              "title": "Testing, Benchmarks, Fuzzing & Synctest",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 25,
+              "blocks": [
+                {
+                  "id": "go-blk-8-7-exp",
+                  "blockType": "explanation",
+                  "title": "Table-Driven Testing Framework",
+                  "content": "Go testing relies on table-driven test slices with `t.Run()` subtests. Benchmarks use `b.Loop()` (Go 1.24+). Fuzzing (`f.Fuzz()`) mutates inputs to discover panic crashes."
+                },
+                {
+                  "id": "go-blk-8-7-code",
+                  "blockType": "code_example",
+                  "title": "Table-Driven Unit Test",
+                  "codeLanguage": "go",
+                  "content": "func TestSquare(t *testing.T) {\n\ttests := []struct{ in, want int }{\n\t\t{2, 4},\n\t\t{3, 9},\n\t}\n\tfor _, tt := range tests {\n\t\tif got := tt.in * tt.in; got != tt.want {\n\t\t\tt.Errorf(\"got %d, want %d\", got, tt.want)\n\t\t}\n\t}\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-9",
+      "partNumber": 9,
+      "title": "Tooling & Project Practice",
+      "subtitle": "Build Tags, Static Binaries, Embed & Directory Organization",
+      "chapters": [
+        {
+          "id": "go-ch-9-practice",
+          "chapterNumber": "Chapter 9",
+          "title": "Project Organization & Build Flags",
+          "sections": [
+            {
+              "id": "go-sec-9-1-tooling",
+              "sectionNumber": "9.1",
+              "title": "Cross-Compilation, Static Binaries & Embed",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 27,
+              "blocks": [
+                {
+                  "id": "go-blk-9-1-exp",
+                  "blockType": "explanation",
+                  "title": "Static Binaries & Asset Embedding",
+                  "content": "Cross-compilation is driven by environment variables: `GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build`. `//go:embed` compiles assets directly into the output binary."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-9-2-layout",
+              "sectionNumber": "9.2",
+              "title": "Project Directory Layout & internal/ Packages",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 27,
+              "blocks": [
+                {
+                  "id": "go-blk-9-2-exp",
+                  "blockType": "explanation",
+                  "title": "Standard Directory Layout",
+                  "content": "Organize code by domain capability. Place executable entry points in `cmd/app/` and internal non-exported libraries inside `internal/`."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-10",
+      "partNumber": 10,
+      "title": "Performance & Runtime Internals",
+      "subtitle": "Escape Analysis, GC Pacing, pprof Profiling & Iterators",
+      "chapters": [
+        {
+          "id": "go-ch-10-performance",
+          "chapterNumber": "Chapter 10",
+          "title": "Runtime Performance & Profiling",
+          "sections": [
+            {
+              "id": "go-sec-10-1-escape",
+              "sectionNumber": "10.1",
+              "title": "Stack vs Heap & Escape Analysis (-gcflags='-m')",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 29,
+              "blocks": [
+                {
+                  "id": "go-blk-10-1-exp",
+                  "blockType": "explanation",
+                  "title": "Escape Analysis & Allocation Triggers",
+                  "content": "Go allocates on the goroutine stack when the compiler proves a value does not outlive the frame; otherwise it escapes to the heap. Inspect escapes via `go build -gcflags='-m'`."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-10-2-memorylayout",
+              "sectionNumber": "10.2",
+              "title": "Struct Alignment & sync.Pool",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 29,
+              "blocks": [
+                {
+                  "id": "go-blk-10-2-exp",
+                  "blockType": "explanation",
+                  "title": "Allocation Recycling with sync.Pool",
+                  "content": "`sync.Pool` recycles temporary allocations across goroutines to diminish GC allocation pressure on hot paths."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-10-3-gc",
+              "sectionNumber": "10.3",
+              "title": "Scheduler & GC Pacing (GOMEMLIMIT)",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 29,
+              "blocks": [
+                {
+                  "id": "go-blk-10-3-exp",
+                  "blockType": "explanation",
+                  "title": "Tri-Color GC & Soft Memory Ceilings",
+                  "content": "Go uses a concurrent tri-color mark-sweep garbage collector paced by `GOGC`. `GOMEMLIMIT` (Go 1.19+) sets a soft memory limit preventing OOM container kills."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-10-4-leaks",
+              "sectionNumber": "10.4",
+              "title": "Goroutine Leak Detection & Prevention",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 30,
+              "blocks": [
+                {
+                  "id": "go-blk-10-4-exp",
+                  "blockType": "explanation",
+                  "title": "Goroutine Leak Mechanics",
+                  "content": "Goroutines blocked indefinitely on unbuffered channel sends or receives leak memory permanently. Test for leaks using `uber-go/goleak`."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-10-5-pprof",
+              "sectionNumber": "10.5",
+              "title": "Profiling with pprof & Execution Tracer",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 30,
+              "blocks": [
+                {
+                  "id": "go-blk-10-5-exp",
+                  "blockType": "explanation",
+                  "title": "pprof Profiling & Flame Graphs",
+                  "content": "Import `_ \"net/http/pprof\"` to expose live CPU and heap profiles. Generate flame graphs via `go tool pprof -http=:8081`."
+                }
+              ]
+            },
+            {
+              "id": "go-sec-10-6-iterators",
+              "sectionNumber": "10.6",
+              "title": "Custom Iterators (Go 1.23+ range over functions)",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 30,
+              "blocks": [
+                {
+                  "id": "go-blk-10-6-exp",
+                  "blockType": "explanation",
+                  "title": "Go 1.23 Standard Iterators",
+                  "content": "Go 1.23 introduced range over yield functions (`iter.Seq[T]`), standardizing lazy sequence iteration without materializing temporary slices."
+                },
+                {
+                  "id": "go-blk-10-6-code",
+                  "blockType": "code_example",
+                  "title": "Custom Yield Iterator",
+                  "codeLanguage": "go",
+                  "content": "func Backward[T any](s []T) iter.Seq[T] {\n\treturn func(yield func(T) bool) {\n\t\tfor i := len(s) - 1; i >= 0; i-- {\n\t\t\tif !yield(s[i]) { return }\n\t\t}\n\t}\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-11",
+      "partNumber": 11,
+      "title": "Idioms & Pitfalls Checklist",
+      "subtitle": "15 Critical Go Pitfalls & Production Fixes",
+      "chapters": [
+        {
+          "id": "go-ch-11-pitfalls",
+          "chapterNumber": "Chapter 11",
+          "title": "Go Pitfalls & Fixes",
+          "sections": [
+            {
+              "id": "go-sec-11-1-pitfalls",
+              "sectionNumber": "11.1",
+              "title": "Master Go Pitfalls & Remedies Checklist",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 32,
+              "blocks": [
+                {
+                  "id": "go-blk-11-1-chk",
+                  "blockType": "production_checklist",
+                  "title": "The Top 15 Go Pitfalls & Root Causes",
+                  "content": "1. Variable Shadowing with `:=`: Inner block redeclarations mask outer variables.\n2. Slice Append Aliasing: Sub-slices mutate shared arrays until capacity overflows.\n3. Typed Nil Interface Trap: Storing a typed `nil` pointer inside an `error` interface returns non-nil.\n4. Unexported JSON Fields: Lowercase struct fields are silently ignored by `json.Marshal`.\n5. Nil Map Writes: Writing to a `nil` map panics immediately.\n6. Concurrent Map Access: Unsynchronized map reads/writes crash the process unrecoverably.\n7. Mutex Value Copying: Copying a struct containing a Mutex copies its locked state.\n8. Goroutine Leaks: Blocked sends without receivers hold memory permanently.\n9. Unclosed HTTP Response Bodies: Omitting `resp.Body.Close()` leaks TCP connections.\n10. Forgotten Handler Return: Omitting `return` after `http.Error()` executes trailing logic.\n11. Pre-1.22 Loop Variable Capture: Shared loop variables across goroutines process duplicate values.\n12. Timer Churn with `time.After`: Calling `time.After` in a loop accumulates uncollected timers.\n13. Defer inside Loops: Deferred calls accumulate until the whole function returns.\n14. Integer Division Truncation: `3 / 2` yields `1`; convert to float before dividing.\n15. Range Value Copying: `for _, v := range items` mutates local copies, not slice elements."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "go-part-12",
+      "partNumber": 12,
+      "title": "Quick Reference Card",
+      "subtitle": "CLI Commands & Architecture Heuristics",
+      "chapters": [
+        {
+          "id": "go-ch-12-ref",
+          "chapterNumber": "Chapter 12",
+          "title": "Quick Reference Card",
+          "sections": [
+            {
+              "id": "go-sec-12-1-quickref",
+              "sectionNumber": "12.1",
+              "title": "Go Production Quick Reference",
+              "sourceDocument": "go-programming-key-concepts.pdf",
+              "sourcePage": 33,
+              "blocks": [
+                {
+                  "id": "go-blk-12-1-cs",
+                  "blockType": "cheat_sheet",
+                  "title": "Go Engineering Decision Matrix",
+                  "content": "- Data: Use slices and structs; maps for fast key lookup; pointers only for mutation, large struct efficiency, or explicit identity.\n- Interfaces: Accept small consumer-side interfaces; return concrete types.\n- Concurrency: Use `errgroup` with `SetLimit` for parallel tasks; Mutex for shared state; channels for transferring ownership; context everywhere."
                 }
               ]
             }

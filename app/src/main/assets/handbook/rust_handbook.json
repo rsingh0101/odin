@@ -3,7 +3,7 @@
   "stackId": "rust",
   "title": "Rust from Zero to Advanced \u2014 Systems Programming Handbook",
   "subtitle": "Ownership, Borrowing, Traits, Lifetimes, Concurrency & Real Programs",
-  "version": "2026.2.0",
+  "version": "2026.2.1",
   "description": "Source-faithful, complete systems reference covering Cargo, Types, Ownership, Borrowing, Structs/Enums, Error Handling, Collections, Generics & Traits, Lifetimes, Closures/Iterators, Modules, Smart Pointers, Fearless Concurrency, Tokio Async, and wordfreq CLI App from Rust-Zero-to-Advanced-Booklet.pdf.",
   "parts": [
     {

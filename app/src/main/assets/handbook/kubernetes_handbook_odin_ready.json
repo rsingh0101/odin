@@ -1,0 +1,1253 @@
+{
+  "id": "kubernetes-handbook",
+  "stackId": "kubernetes",
+  "title": "Kubernetes Production Engineering Handbook",
+  "subtitle": "From cluster fundamentals to production operations",
+  "version": "2026.1.1",
+  "description": "A practical, production-oriented Kubernetes reference covering architecture, workloads, scheduling, networking, storage, security, delivery, observability, troubleshooting, and platform operations. Verify version- and provider-specific behavior against official documentation.",
+  "parts": [
+    {
+      "id": "k8s-part-01",
+      "partNumber": 1,
+      "title": "Kubernetes Foundations",
+      "subtitle": "Production engineering concepts and operational practices: kubernetes foundations",
+      "chapters": [
+        {
+          "id": "k8s-chapter-01",
+          "chapterNumber": 1,
+          "title": "Kubernetes Foundations",
+          "sections": [
+            {
+              "id": "k8s-ch01-sec01",
+              "sectionNumber": 1,
+              "title": "What Kubernetes Solves",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-001",
+                  "blockType": "explanation",
+                  "title": "What Kubernetes Solves",
+                  "content": "Kubernetes orchestrates containerized workloads across a cluster. It provides declarative desired-state management, scheduling, service discovery, rollout controls, and recovery from many common failures. It does not automatically make an application highly available; application design, capacity, dependencies, and operational practices still matter."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch01-sec02",
+              "sectionNumber": 2,
+              "title": "Cluster Architecture",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-002",
+                  "blockType": "mechanism",
+                  "title": "Cluster Architecture",
+                  "content": "A cluster consists of a control plane and worker nodes. The control plane includes the API server, scheduler, controller manager, and usually etcd. Worker nodes run a container runtime, kubelet, and networking components such as kube-proxy or an eBPF-based replacement."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch01-sec03",
+              "sectionNumber": 3,
+              "title": "API Server and Kubernetes API",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-003",
+                  "blockType": "mechanism",
+                  "title": "API Server and Kubernetes API",
+                  "content": "The kube-apiserver is the front door for Kubernetes API operations. It authenticates requests, authorizes them, applies admission controls, validates objects, and persists accepted state through the configured storage layer. Controllers and clients continuously observe and modify API objects."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch01-sec04",
+              "sectionNumber": 4,
+              "title": "etcd and Cluster State",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-004",
+                  "blockType": "explanation",
+                  "title": "etcd and Cluster State",
+                  "content": "etcd is the strongly consistent key-value store used by the control plane to persist cluster state. Protect it with restricted network access, authentication, encryption where configured, tested backups, and a documented restore procedure. An etcd backup is useful only if its restore process is understood and tested."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch01-sec05",
+              "sectionNumber": 5,
+              "title": "Controllers and Reconciliation",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-005",
+                  "blockType": "mechanism",
+                  "title": "Controllers and Reconciliation",
+                  "content": "A controller compares observed state with desired state and takes actions to reduce the difference. Kubernetes is therefore a reconciliation system, not simply a sequence of imperative commands. Controllers may retry, so operations should be designed to tolerate repeated attempts."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch01-sec06",
+              "sectionNumber": 6,
+              "title": "Declarative Configuration and kubectl",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-006",
+                  "blockType": "code_example",
+                  "title": "Declarative Configuration and kubectl",
+                  "content": "Use declarative manifests under version control and apply them through a reviewed delivery process. `kubectl apply -f app.yaml` submits desired configuration; `kubectl get`, `describe`, `logs`, and `events` help inspect actual state. Avoid relying on undocumented imperative changes in production.",
+                  "codeLanguage": "bash"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-02",
+      "partNumber": 2,
+      "title": "Workloads and Application Lifecycle",
+      "subtitle": "Production engineering concepts and operational practices: workloads and application lifecycle",
+      "chapters": [
+        {
+          "id": "k8s-chapter-02",
+          "chapterNumber": 2,
+          "title": "Workloads and Application Lifecycle",
+          "sections": [
+            {
+              "id": "k8s-ch02-sec01",
+              "sectionNumber": 1,
+              "title": "Pods",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-007",
+                  "blockType": "explanation",
+                  "title": "Pods",
+                  "content": "A Pod is the smallest deployable Kubernetes unit. Containers in one Pod share a network namespace and can share volumes; they are scheduled together and should generally be used for tightly coupled processes rather than unrelated applications."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch02-sec02",
+              "sectionNumber": 2,
+              "title": "Deployments and ReplicaSets",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-008",
+                  "blockType": "mechanism",
+                  "title": "Deployments and ReplicaSets",
+                  "content": "A Deployment manages ReplicaSets and provides declarative updates for stateless applications. Set a sensible replica count, resource requests, probes, rollout strategy, and disruption policy. A Deployment does not itself guarantee that replicas are spread across independent failure domains."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch02-sec03",
+              "sectionNumber": 3,
+              "title": "StatefulSets",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-009",
+                  "blockType": "explanation",
+                  "title": "StatefulSets",
+                  "content": "StatefulSets manage workloads that need stable Pod identity, ordered operations, or stable volume association. They are commonly used with a suitable persistent storage and application clustering design. StatefulSet alone does not provide database replication or backup."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch02-sec04",
+              "sectionNumber": 4,
+              "title": "DaemonSets",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-010",
+                  "blockType": "explanation",
+                  "title": "DaemonSets",
+                  "content": "A DaemonSet ensures that a Pod runs on each eligible node, or on a selected subset of nodes. Typical uses include node-level logging agents, monitoring agents, and networking components. Tolerations and node selectors determine where Pods can run."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch02-sec05",
+              "sectionNumber": 5,
+              "title": "Jobs and CronJobs",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-011",
+                  "blockType": "mechanism",
+                  "title": "Jobs and CronJobs",
+                  "content": "A Job runs Pods until a specified completion condition is met. A CronJob creates Jobs on a schedule. Configure concurrency policy, starting deadline, history limits, retries, and idempotent job logic to avoid duplicate or overlapping work."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch02-sec06",
+              "sectionNumber": 6,
+              "title": "Init Containers and Sidecars",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-012",
+                  "blockType": "comparison",
+                  "title": "Init Containers and Sidecars",
+                  "content": "Init containers run to completion before application containers start and are useful for setup or dependency preparation. Sidecars run alongside the main container in the same Pod and can provide proxying or telemetry. Keep sidecars purposeful because they consume resources and add failure modes."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch02-sec07",
+              "sectionNumber": 7,
+              "title": "Probes and Container Lifecycle",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-013",
+                  "blockType": "production_checklist",
+                  "title": "Probes and Container Lifecycle",
+                  "content": "Use startup probes for slow-starting applications, readiness probes to control traffic eligibility, and liveness probes to restart stuck containers. Probe endpoints should be lightweight and should test the condition they are intended to represent; an overly aggressive liveness probe can cause restart loops."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-03",
+      "partNumber": 3,
+      "title": "Scheduling and Resource Management",
+      "subtitle": "Production engineering concepts and operational practices: scheduling and resource management",
+      "chapters": [
+        {
+          "id": "k8s-chapter-03",
+          "chapterNumber": 3,
+          "title": "Scheduling and Resource Management",
+          "sections": [
+            {
+              "id": "k8s-ch03-sec01",
+              "sectionNumber": 1,
+              "title": "Scheduler Workflow",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-014",
+                  "blockType": "mechanism",
+                  "title": "Scheduler Workflow",
+                  "content": "The scheduler filters nodes that cannot run a Pod, scores feasible nodes, and selects a placement. Scheduling decisions depend on resource requests, constraints, taints, affinity, topology, volumes, and other plugins. A scheduled Pod can still fail during image pull, volume mount, or container startup."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec02",
+              "sectionNumber": 2,
+              "title": "CPU and Memory Requests and Limits",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-015",
+                  "blockType": "explanation",
+                  "title": "CPU and Memory Requests and Limits",
+                  "content": "Requests influence scheduling and resource guarantees; limits constrain resource use. CPU limits can cause throttling, while memory limit breaches commonly result in OOM termination. Set requests from measured workload behavior and validate limits under realistic load."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec03",
+              "sectionNumber": 3,
+              "title": "QoS Classes",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-016",
+                  "blockType": "comparison",
+                  "title": "QoS Classes",
+                  "content": "Kubernetes assigns Guaranteed, Burstable, or BestEffort QoS based on container requests and limits. QoS influences eviction behavior under node pressure. Guaranteed QoS requires matching CPU and memory requests and limits for every container in the Pod."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec04",
+              "sectionNumber": 4,
+              "title": "Node Selectors and Affinity",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-017",
+                  "blockType": "mechanism",
+                  "title": "Node Selectors and Affinity",
+                  "content": "Node selectors provide simple label-based placement. Node affinity supports required and preferred placement rules; Pod affinity and anti-affinity express co-location or separation preferences. Prefer topology spread constraints for many replica distribution requirements."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec05",
+              "sectionNumber": 5,
+              "title": "Taints and Tolerations",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-018",
+                  "blockType": "explanation",
+                  "title": "Taints and Tolerations",
+                  "content": "Taints repel Pods from nodes unless the Pod has a matching toleration. Tolerations permit scheduling but do not force it. Use taints to reserve specialized nodes or isolate workloads, and pair them with selectors or affinity when placement must be intentional."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec06",
+              "sectionNumber": 6,
+              "title": "Topology Spread Constraints",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-019",
+                  "blockType": "production_checklist",
+                  "title": "Topology Spread Constraints",
+                  "content": "Use topology spread constraints to distribute replicas across zones, nodes, or other labeled domains. Choose `maxSkew`, `topologyKey`, and `whenUnsatisfiable` deliberately. Verify that labels and eligible domains reflect the actual failure boundaries."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec07",
+              "sectionNumber": 7,
+              "title": "Priority and Preemption",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-020",
+                  "blockType": "mechanism",
+                  "title": "Priority and Preemption",
+                  "content": "PriorityClasses influence scheduling order. When enabled and necessary, a higher-priority Pod may preempt lower-priority Pods to make room. Priority is not a substitute for capacity planning; careless priorities can destabilize shared clusters."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec08",
+              "sectionNumber": 8,
+              "title": "Vertical and Horizontal Pod Autoscaling",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-021",
+                  "blockType": "comparison",
+                  "title": "Vertical and Horizontal Pod Autoscaling",
+                  "content": "HPA adjusts replica counts using metrics; VPA recommends or adjusts container resource requests depending on its mode and configuration. Avoid conflicting ownership of the same resource fields, and understand restart implications before enabling VPA updates."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch03-sec09",
+              "sectionNumber": 9,
+              "title": "Cluster Autoscaler and Node Pools",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-022",
+                  "blockType": "explanation",
+                  "title": "Cluster Autoscaler and Node Pools",
+                  "content": "Cluster Autoscaler implementations adjust node group capacity when Pods cannot be scheduled or nodes are underutilized. It depends on cloud or infrastructure integration and cannot solve every scheduling constraint. Ensure node pools have appropriate limits, instance types, and disruption handling."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-04",
+      "partNumber": 4,
+      "title": "Kubernetes Networking",
+      "subtitle": "Production engineering concepts and operational practices: kubernetes networking",
+      "chapters": [
+        {
+          "id": "k8s-chapter-04",
+          "chapterNumber": 4,
+          "title": "Kubernetes Networking",
+          "sections": [
+            {
+              "id": "k8s-ch04-sec01",
+              "sectionNumber": 1,
+              "title": "Pod Networking Model",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-023",
+                  "blockType": "explanation",
+                  "title": "Pod Networking Model",
+                  "content": "Each Pod receives an IP address and can communicate with other Pods according to the cluster network implementation and policy. Kubernetes specifies the networking model but delegates implementation to a CNI plugin. Routing, encapsulation, MTU, and policy behavior vary by CNI."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec02",
+              "sectionNumber": 2,
+              "title": "CNI Plugins",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-024",
+                  "blockType": "comparison",
+                  "title": "CNI Plugins",
+                  "content": "A Container Network Interface plugin configures Pod networking and may provide routing, policy, encryption, or observability. Examples include Calico, Cilium, and cloud-provider CNIs. Validate supported Kubernetes versions, datapath mode, MTU, IPAM, and network policy semantics."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec03",
+              "sectionNumber": 3,
+              "title": "Services and ClusterIP",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-025",
+                  "blockType": "mechanism",
+                  "title": "Services and ClusterIP",
+                  "content": "A Service provides a stable virtual endpoint for a set of selected Pods. ClusterIP is the default internal service type. Correct selectors and readiness state determine endpoints; inspect EndpointSlices when a Service has no usable backends."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec04",
+              "sectionNumber": 4,
+              "title": "NodePort and LoadBalancer Services",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-026",
+                  "blockType": "comparison",
+                  "title": "NodePort and LoadBalancer Services",
+                  "content": "NodePort exposes a service on a port across cluster nodes. LoadBalancer asks an integrated provider to provision an external or internal load balancer. Exposure, health checks, source IP behavior, firewall rules, and cost depend on the platform."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec05",
+              "sectionNumber": 5,
+              "title": "Ingress and Gateway API",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-027",
+                  "blockType": "comparison",
+                  "title": "Ingress and Gateway API",
+                  "content": "Ingress provides HTTP and HTTPS routing through an ingress controller; the Ingress object alone does not implement a data plane. Gateway API offers a more expressive role-oriented model with GatewayClass, Gateway, and route resources. Confirm controller support before adopting features."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec06",
+              "sectionNumber": 6,
+              "title": "CoreDNS and Service Discovery",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-028",
+                  "blockType": "mechanism",
+                  "title": "CoreDNS and Service Discovery",
+                  "content": "CoreDNS commonly provides cluster DNS. Service names resolve through cluster DNS records, while Pod DNS behavior depends on namespace and configuration. Diagnose DNS by checking Pod resolver settings, CoreDNS health, service endpoints, and network reachability."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec07",
+              "sectionNumber": 7,
+              "title": "NetworkPolicy",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-029",
+                  "blockType": "production_checklist",
+                  "title": "NetworkPolicy",
+                  "content": "NetworkPolicy resources express L3/L4 traffic rules, but enforcement requires a CNI that supports them. Policies are additive; once a Pod is isolated in a direction, only traffic allowed by applicable policies is permitted. Start with observed traffic and test DNS and required dependencies."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec08",
+              "sectionNumber": 8,
+              "title": "MTU and Packet Path",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-030",
+                  "blockType": "troubleshooting",
+                  "title": "MTU and Packet Path",
+                  "content": "MTU mismatches across Pod interfaces, overlays, nodes, VPNs, or load balancers can cause fragmentation or silent drops. Validate the effective path MTU end to end, including encapsulation overhead. Test large packets with appropriate DF behavior and inspect CNI and host interface settings."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch04-sec09",
+              "sectionNumber": 9,
+              "title": "Service Routing and kube-proxy",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-031",
+                  "blockType": "mechanism",
+                  "title": "Service Routing and kube-proxy",
+                  "content": "kube-proxy commonly programs node networking rules for Service traffic, using iptables or IPVS modes depending on configuration. Some CNIs replace kube-proxy with eBPF datapaths. Troubleshoot the implementation actually deployed rather than assuming one packet path."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-05",
+      "partNumber": 5,
+      "title": "Storage and Stateful Applications",
+      "subtitle": "Production engineering concepts and operational practices: storage and stateful applications",
+      "chapters": [
+        {
+          "id": "k8s-chapter-05",
+          "chapterNumber": 5,
+          "title": "Storage and Stateful Applications",
+          "sections": [
+            {
+              "id": "k8s-ch05-sec01",
+              "sectionNumber": 1,
+              "title": "Volumes and Volume Lifecycle",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-032",
+                  "blockType": "explanation",
+                  "title": "Volumes and Volume Lifecycle",
+                  "content": "Volumes provide storage to containers with a lifecycle and backing implementation defined by the volume type. Ephemeral volumes follow Pod lifecycle; persistent volumes can outlive Pods. Understand data durability, access mode, topology, and reclaim behavior before production use."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch05-sec02",
+              "sectionNumber": 2,
+              "title": "PersistentVolumes and PersistentVolumeClaims",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-033",
+                  "blockType": "mechanism",
+                  "title": "PersistentVolumes and PersistentVolumeClaims",
+                  "content": "A PersistentVolume represents storage capacity and a PersistentVolumeClaim requests storage. Dynamic provisioning uses a StorageClass to create volumes on demand. PVC binding and mount failures can arise from capacity, access mode, topology, permissions, or CSI issues."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch05-sec03",
+              "sectionNumber": 3,
+              "title": "StorageClass and Dynamic Provisioning",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-034",
+                  "blockType": "explanation",
+                  "title": "StorageClass and Dynamic Provisioning",
+                  "content": "StorageClasses describe provisioner-specific parameters and reclaim behavior. Select a default StorageClass carefully and make performance, encryption, backup, expansion, and topology expectations explicit. StorageClass parameters are provider-specific."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch05-sec04",
+              "sectionNumber": 4,
+              "title": "CSI Architecture",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-035",
+                  "blockType": "mechanism",
+                  "title": "CSI Architecture",
+                  "content": "Container Storage Interface drivers integrate storage systems with Kubernetes. Controller and node components handle provisioning, attachment, mounting, and related operations. Check driver compatibility, permissions, logs, and provider limits when volume operations stall."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch05-sec05",
+              "sectionNumber": 5,
+              "title": "Access Modes and Volume Expansion",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-036",
+                  "blockType": "comparison",
+                  "title": "Access Modes and Volume Expansion",
+                  "content": "ReadWriteOnce, ReadOnlyMany, ReadWriteMany, and ReadWriteOncePod express supported attachment or mount semantics; they do not universally mean application-level locking. Expansion requires support from the StorageClass, CSI driver, filesystem, and Kubernetes workflow."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch05-sec06",
+              "sectionNumber": 6,
+              "title": "Stateful Application Operations",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-037",
+                  "blockType": "production_checklist",
+                  "title": "Stateful Application Operations",
+                  "content": "For databases and other stateful systems, define replication, consistency, backup, restore, upgrade, and disaster recovery outside the assumption that Kubernetes will provide them automatically. Test recovery from node, zone, and storage failures."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch05-sec07",
+              "sectionNumber": 7,
+              "title": "Volume Snapshots and Backup",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-038",
+                  "blockType": "explanation",
+                  "title": "Volume Snapshots and Backup",
+                  "content": "CSI VolumeSnapshots can capture point-in-time storage snapshots when supported. A storage snapshot is not necessarily application-consistent or a complete backup. Coordinate database quiescing or native backup mechanisms and regularly test restores."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-06",
+      "partNumber": 6,
+      "title": "Security and Access Control",
+      "subtitle": "Production engineering concepts and operational practices: security and access control",
+      "chapters": [
+        {
+          "id": "k8s-chapter-06",
+          "chapterNumber": 6,
+          "title": "Security and Access Control",
+          "sections": [
+            {
+              "id": "k8s-ch06-sec01",
+              "sectionNumber": 1,
+              "title": "Authentication and Authorization",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-039",
+                  "blockType": "explanation",
+                  "title": "Authentication and Authorization",
+                  "content": "Authentication establishes the identity of a request; authorization decides whether that identity may perform an action. Kubernetes commonly uses external identity integrations and RBAC. Secure both human access and workload identities."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec02",
+              "sectionNumber": 2,
+              "title": "RBAC Roles and Bindings",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-040",
+                  "blockType": "mechanism",
+                  "title": "RBAC Roles and Bindings",
+                  "content": "Roles and ClusterRoles define permissions; RoleBindings and ClusterRoleBindings attach them to subjects. Follow least privilege, prefer namespace-scoped permissions when possible, and avoid wildcard verbs or resources unless justified."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec03",
+              "sectionNumber": 3,
+              "title": "Service Accounts and Workload Identity",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-041",
+                  "blockType": "explanation",
+                  "title": "Service Accounts and Workload Identity",
+                  "content": "ServiceAccounts provide identities for Pods to access the Kubernetes API. Cloud workload identity integrations can map workloads to cloud identities without static long-lived keys. Disable unnecessary token automounting and scope permissions to workload needs."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec04",
+              "sectionNumber": 4,
+              "title": "Secrets Management",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-042",
+                  "blockType": "production_checklist",
+                  "title": "Secrets Management",
+                  "content": "Kubernetes Secret objects are not automatically a complete secrets-management solution. Enable encryption at rest where supported, tightly restrict RBAC, avoid committing secret values to Git, and consider an external secrets manager or CSI integration. Rotate credentials and audit access."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec05",
+              "sectionNumber": 5,
+              "title": "Pod Security Standards",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-043",
+                  "blockType": "explanation",
+                  "title": "Pod Security Standards",
+                  "content": "Pod Security Standards define Baseline, Restricted, and Privileged security profiles. Pod Security Admission can enforce profiles at namespace level. Review host namespaces, privileged mode, capabilities, hostPath, seccomp, and privilege escalation settings."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec06",
+              "sectionNumber": 6,
+              "title": "Security Contexts and Linux Capabilities",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-044",
+                  "blockType": "production_checklist",
+                  "title": "Security Contexts and Linux Capabilities",
+                  "content": "Run as a non-root user where possible, use read-only root filesystems, drop unnecessary Linux capabilities, set seccomp profiles, and prevent privilege escalation. Validate filesystem ownership and application requirements before enforcing restrictions."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec07",
+              "sectionNumber": 7,
+              "title": "Admission Control and Policy",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-045",
+                  "blockType": "mechanism",
+                  "title": "Admission Control and Policy",
+                  "content": "Admission controllers intercept API requests after authentication and authorization but before persistence. Use built-in admission controls and policy engines to enforce image provenance, resource requirements, security context, and organizational standards."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec08",
+              "sectionNumber": 8,
+              "title": "Image Supply Chain Security",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-046",
+                  "blockType": "production_checklist",
+                  "title": "Image Supply Chain Security",
+                  "content": "Use trusted minimal base images, pin images by digest for reproducibility, scan dependencies, sign and verify artifacts where supported, and restrict registries. A successful vulnerability scan is not proof that an image is safe."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch06-sec09",
+              "sectionNumber": 9,
+              "title": "Audit Logging and Cluster Hardening",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-047",
+                  "blockType": "explanation",
+                  "title": "Audit Logging and Cluster Hardening",
+                  "content": "Kubernetes audit logs record API activity according to configured policy. Protect log integrity and retention, monitor sensitive actions, restrict control-plane access, patch supported versions, and remove unused privileges and components."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-07",
+      "partNumber": 7,
+      "title": "Configuration, Delivery and Platform Engineering",
+      "subtitle": "Production engineering concepts and operational practices: configuration, delivery and platform engineering",
+      "chapters": [
+        {
+          "id": "k8s-chapter-07",
+          "chapterNumber": 7,
+          "title": "Configuration, Delivery and Platform Engineering",
+          "sections": [
+            {
+              "id": "k8s-ch07-sec01",
+              "sectionNumber": 1,
+              "title": "ConfigMaps and Environment Configuration",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-048",
+                  "blockType": "explanation",
+                  "title": "ConfigMaps and Environment Configuration",
+                  "content": "ConfigMaps hold non-confidential configuration and can be exposed as environment variables or mounted files. Environment variables are generally read at process start; mounted updates have propagation behavior that applications must handle. Do not store credentials in ConfigMaps."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch07-sec02",
+              "sectionNumber": 2,
+              "title": "Helm",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-049",
+                  "blockType": "explanation",
+                  "title": "Helm",
+                  "content": "Helm packages Kubernetes resources into charts with values and templates. Pin chart versions, review rendered manifests, manage values per environment, and understand hooks and release history. A Helm upgrade can still cause downtime if application rollout and compatibility are not designed safely."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch07-sec03",
+              "sectionNumber": 3,
+              "title": "Kustomize",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-050",
+                  "blockType": "explanation",
+                  "title": "Kustomize",
+                  "content": "Kustomize composes and patches Kubernetes YAML without a template language. Bases and overlays help maintain common configuration with environment-specific changes. Inspect the final rendered output before deployment."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch07-sec04",
+              "sectionNumber": 4,
+              "title": "GitOps Principles",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-051",
+                  "blockType": "explanation",
+                  "title": "GitOps Principles",
+                  "content": "GitOps uses version-controlled desired state and automated reconciliation to keep clusters aligned with approved repository state. Separate source-of-truth ownership, review changes, protect credentials, and define drift and rollback procedures."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch07-sec05",
+              "sectionNumber": 5,
+              "title": "CI/CD to Kubernetes",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-052",
+                  "blockType": "production_checklist",
+                  "title": "CI/CD to Kubernetes",
+                  "content": "A production pipeline should build once, test, scan, publish immutable artifacts, deploy through controlled promotion, and verify rollout health. Use short-lived credentials where possible and keep cluster permissions narrowly scoped."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch07-sec06",
+              "sectionNumber": 6,
+              "title": "Deployment Strategies",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-053",
+                  "blockType": "comparison",
+                  "title": "Deployment Strategies",
+                  "content": "Rolling updates replace Pods incrementally. Blue-green deployments switch traffic between environments; canary deployments expose a limited share of traffic before wider rollout. Choose based on state compatibility, traffic control, observability, and rollback capability."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch07-sec07",
+              "sectionNumber": 7,
+              "title": "Rollouts and Rollbacks",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-054",
+                  "blockType": "mechanism",
+                  "title": "Rollouts and Rollbacks",
+                  "content": "Use rollout status and history to verify Deployment progress. Rollback restores a previous Pod template, not necessarily external database state or incompatible dependencies. Design schema changes and APIs for backward-compatible transitions."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch07-sec08",
+              "sectionNumber": 8,
+              "title": "Custom Resource Definitions and Operators",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-055",
+                  "blockType": "mechanism",
+                  "title": "Custom Resource Definitions and Operators",
+                  "content": "A CRD extends the Kubernetes API with a custom resource type. An operator combines custom resources with controllers that automate domain-specific operations. Review lifecycle, upgrade, RBAC, backup, and failure behavior before installing operators."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-08",
+      "partNumber": 8,
+      "title": "Observability, Reliability and Troubleshooting",
+      "subtitle": "Production engineering concepts and operational practices: observability, reliability and troubleshooting",
+      "chapters": [
+        {
+          "id": "k8s-chapter-08",
+          "chapterNumber": 8,
+          "title": "Observability, Reliability and Troubleshooting",
+          "sections": [
+            {
+              "id": "k8s-ch08-sec01",
+              "sectionNumber": 1,
+              "title": "Metrics, Logs and Traces",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-056",
+                  "blockType": "explanation",
+                  "title": "Metrics, Logs and Traces",
+                  "content": "Metrics show aggregated behavior and trends, logs provide event detail, and traces connect work across distributed services. Correlate telemetry with workload, node, namespace, and deployment metadata. Kubernetes object health alone does not establish application health."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec02",
+              "sectionNumber": 2,
+              "title": "Events and kubectl Diagnostics",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-057",
+                  "blockType": "troubleshooting",
+                  "title": "Events and kubectl Diagnostics",
+                  "content": "Start with `kubectl get`, `describe`, `logs`, and `get events` scoped to the affected namespace and time window. Inspect Pod conditions, Events, container state, node conditions, and EndpointSlices. Compare desired state with observed state before changing resources."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec03",
+              "sectionNumber": 3,
+              "title": "CrashLoopBackOff",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-058",
+                  "blockType": "troubleshooting",
+                  "title": "CrashLoopBackOff",
+                  "content": "CrashLoopBackOff means a container repeatedly exits and Kubernetes is delaying restart attempts. Inspect current and previous logs, exit code, events, probes, command, configuration, dependencies, and resource limits. Fix the underlying failure rather than merely increasing restart delays."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec04",
+              "sectionNumber": 4,
+              "title": "ImagePullBackOff",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-059",
+                  "blockType": "troubleshooting",
+                  "title": "ImagePullBackOff",
+                  "content": "ImagePullBackOff indicates image retrieval is failing after retries. Check image name and tag or digest, registry reachability, imagePullSecrets, node identity, rate limits, and certificate trust. Confirm the image exists for the node architecture."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec05",
+              "sectionNumber": 5,
+              "title": "Pending Pods",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-060",
+                  "blockType": "troubleshooting",
+                  "title": "Pending Pods",
+                  "content": "A Pending Pod may be unschedulable or waiting for another prerequisite. Inspect scheduler Events, requests, node capacity, taints, affinity, topology constraints, PVC binding, and quotas. Do not assume Pending always means insufficient CPU or memory."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec06",
+              "sectionNumber": 6,
+              "title": "Node NotReady and Pressure",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-061",
+                  "blockType": "troubleshooting",
+                  "title": "Node NotReady and Pressure",
+                  "content": "For NotReady nodes, inspect node conditions, kubelet health, container runtime, CNI, disk and memory pressure, certificates, and network connectivity. Check whether eviction or resource exhaustion is affecting workloads and follow the platform's node replacement procedure."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec07",
+              "sectionNumber": 7,
+              "title": "Readiness and Endpoint Debugging",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-062",
+                  "blockType": "troubleshooting",
+                  "title": "Readiness and Endpoint Debugging",
+                  "content": "A Pod can be Running but not Ready, so it may not receive Service traffic. Inspect readiness probe results, Pod conditions, Service selectors, EndpointSlices, and application dependencies. Test the application endpoint from within the cluster."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec08",
+              "sectionNumber": 8,
+              "title": "SLOs and Error Budgets",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-063",
+                  "blockType": "explanation",
+                  "title": "SLOs and Error Budgets",
+                  "content": "Define service-level indicators such as availability and latency, then set service-level objectives over a stated window. Error budgets help balance delivery speed and reliability investment. Measure user-visible outcomes rather than relying only on infrastructure metrics."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec09",
+              "sectionNumber": 9,
+              "title": "Disruption Budgets and Maintenance",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-064",
+                  "blockType": "production_checklist",
+                  "title": "Disruption Budgets and Maintenance",
+                  "content": "PodDisruptionBudgets limit voluntary disruptions for matching Pods; they do not prevent involuntary failures or guarantee availability. Ensure replicas and placement permit maintenance to proceed, and understand how PDBs interact with node drains and autoscaling."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch08-sec10",
+              "sectionNumber": 10,
+              "title": "Capacity and Failure Testing",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-065",
+                  "blockType": "production_checklist",
+                  "title": "Capacity and Failure Testing",
+                  "content": "Plan for CPU, memory, storage, IP address, API server, and provider quotas. Test node loss, zone loss, dependency failures, traffic spikes, and recovery procedures. Validate that autoscaling and disruption controls behave as intended under pressure."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-09",
+      "partNumber": 9,
+      "title": "Production Architecture and Operations",
+      "subtitle": "Production engineering concepts and operational practices: production architecture and operations",
+      "chapters": [
+        {
+          "id": "k8s-chapter-09",
+          "chapterNumber": 9,
+          "title": "Production Architecture and Operations",
+          "sections": [
+            {
+              "id": "k8s-ch09-sec01",
+              "sectionNumber": 1,
+              "title": "Multi-Tenancy and Namespace Design",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-066",
+                  "blockType": "explanation",
+                  "title": "Multi-Tenancy and Namespace Design",
+                  "content": "Namespaces provide logical grouping, not a complete security boundary. Combine RBAC, quotas, LimitRanges, NetworkPolicies, admission policies, and workload isolation according to tenant risk. Use separate clusters when stronger isolation or independent control planes are required."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch09-sec02",
+              "sectionNumber": 2,
+              "title": "ResourceQuota and LimitRange",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-067",
+                  "blockType": "mechanism",
+                  "title": "ResourceQuota and LimitRange",
+                  "content": "ResourceQuota limits aggregate resource consumption in a namespace and can constrain object counts. LimitRange sets defaults and min/max constraints for individual resources. Ensure requests and limits are specified consistently so quota admission does not block workloads unexpectedly."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch09-sec03",
+              "sectionNumber": 3,
+              "title": "High Availability Design",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-068",
+                  "blockType": "production_checklist",
+                  "title": "High Availability Design",
+                  "content": "Distribute control-plane and application components across independent failure domains where the platform supports it. Use multiple replicas, topology spread, health checks, resilient dependencies, tested backups, and documented recovery objectives. Redundancy without failure-domain separation is insufficient."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch09-sec04",
+              "sectionNumber": 4,
+              "title": "Cluster Upgrade Strategy",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-069",
+                  "blockType": "production_checklist",
+                  "title": "Cluster Upgrade Strategy",
+                  "content": "Upgrade supported Kubernetes versions using the provider or distribution's documented sequence. Review API deprecations, add-on and CNI compatibility, node image changes, workload disruption, and backup/restore plans. Upgrade non-production first and verify workloads after each stage."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch09-sec05",
+              "sectionNumber": 5,
+              "title": "Multi-Cluster and Fleet Management",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-070",
+                  "blockType": "explanation",
+                  "title": "Multi-Cluster and Fleet Management",
+                  "content": "Multiple clusters can provide environment isolation, regional resilience, or organizational boundaries, but introduce fleet-level complexity. Standardize identity, policy, networking, observability, upgrades, and GitOps while preserving cluster-specific configuration."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch09-sec06",
+              "sectionNumber": 6,
+              "title": "Cost Optimization",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-071",
+                  "blockType": "production_checklist",
+                  "title": "Cost Optimization",
+                  "content": "Right-size requests from utilization data, remove idle workloads, use appropriate node pools and autoscaling, and account for storage, load balancers, data transfer, and observability costs. Avoid reducing requests so far that scheduling and reliability become unstable."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch09-sec07",
+              "sectionNumber": 7,
+              "title": "Production Readiness Review",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-072",
+                  "blockType": "production_checklist",
+                  "title": "Production Readiness Review",
+                  "content": "Before launch, verify ownership, SLOs, capacity, resource requests, probes, disruption strategy, network policy, identity, secrets, image provenance, dashboards, alerts, backup and restore, upgrade plan, and incident runbooks."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "k8s-part-10",
+      "partNumber": 10,
+      "title": "Advanced Kubernetes and Platform Concepts",
+      "subtitle": "Production engineering concepts and operational practices: advanced kubernetes and platform concepts",
+      "chapters": [
+        {
+          "id": "k8s-chapter-10",
+          "chapterNumber": 10,
+          "title": "Advanced Kubernetes and Platform Concepts",
+          "sections": [
+            {
+              "id": "k8s-ch10-sec01",
+              "sectionNumber": 1,
+              "title": "API Aggregation and Extension",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-073",
+                  "blockType": "explanation",
+                  "title": "API Aggregation and Extension",
+                  "content": "Kubernetes can be extended through CRDs, admission webhooks, and the API aggregation layer. Choose the least complex extension mechanism that meets the requirement, and assess availability, compatibility, security, and operational ownership."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch10-sec02",
+              "sectionNumber": 2,
+              "title": "Finalizers and Owner References",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-074",
+                  "blockType": "mechanism",
+                  "title": "Finalizers and Owner References",
+                  "content": "Owner references support garbage collection relationships between objects. Finalizers delay deletion until a controller completes cleanup. A stuck finalizer can leave an object terminating; identify the responsible controller and cleanup contract before removing finalizers manually."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch10-sec03",
+              "sectionNumber": 3,
+              "title": "Leases and Leader Election",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-075",
+                  "blockType": "mechanism",
+                  "title": "Leases and Leader Election",
+                  "content": "Lease objects are commonly used for coordination and leader election. They help ensure one active controller instance performs a task at a time, subject to timing and failure behavior. Applications must tolerate leadership changes and retries."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch10-sec04",
+              "sectionNumber": 4,
+              "title": "API Deprecation and Compatibility",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-076",
+                  "blockType": "production_checklist",
+                  "title": "API Deprecation and Compatibility",
+                  "content": "Track Kubernetes release notes and API removals. Use supported API versions, validate manifests against target clusters, and test operators and admission webhooks during upgrades. Avoid depending on undocumented implementation details."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch10-sec05",
+              "sectionNumber": 5,
+              "title": "Ephemeral Containers and Debugging",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-077",
+                  "blockType": "troubleshooting",
+                  "title": "Ephemeral Containers and Debugging",
+                  "content": "Ephemeral containers can assist debugging in an existing Pod when enabled and permitted. They are not a replacement for proper observability or a general production access mechanism. Apply access controls and remove sensitive debug practices after incidents."
+                }
+              ]
+            },
+            {
+              "id": "k8s-ch10-sec06",
+              "sectionNumber": 6,
+              "title": "Kubernetes on Managed Cloud Platforms",
+              "sourceDocument": "Kubernetes conceptual reference; verify version- and distribution-specific behavior against official Kubernetes documentation and the deployed platform.",
+              "blocks": [
+                {
+                  "id": "k8s-block-078",
+                  "blockType": "comparison",
+                  "title": "Kubernetes on Managed Cloud Platforms",
+                  "content": "Managed services such as Amazon EKS, Azure AKS, and Google GKE operate portions of the control plane and integrate with cloud identity, networking, storage, and load balancing. Responsibility boundaries and feature behavior differ by provider and configuration."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

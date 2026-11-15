@@ -1,4 +1,4 @@
-package com.example.odin.core.tts
+package com.example.odin.tts
 
 import android.content.Context
 import android.speech.tts.TextToSpeech

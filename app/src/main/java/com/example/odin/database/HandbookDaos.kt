@@ -17,6 +17,9 @@ interface HandbookDao {
     @Query("SELECT COUNT(*) FROM handbooks WHERE id = :id")
     suspend fun getHandbookCount(id: String): Int
 
+    @Query("DELETE FROM handbook_parts WHERE handbookId = :handbookId")
+    suspend fun deletePartsForHandbook(handbookId: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertHandbook(handbook: HandbookEntity)
 
@@ -124,6 +127,14 @@ interface HandbookDao {
     fun getSectionCountForHandbook(handbookId: String): Flow<Int>
 
     @Query("""
+        SELECT COUNT(*) FROM handbook_sections 
+        JOIN handbook_chapters ON handbook_sections.chapterId = handbook_chapters.id 
+        JOIN handbook_parts ON handbook_chapters.partId = handbook_parts.id 
+        WHERE handbook_parts.handbookId = :handbookId
+    """)
+    suspend fun getSectionCountForHandbookOnce(handbookId: String): Int
+
+    @Query("""
         SELECT COUNT(*) FROM handbook_section_progress 
         JOIN handbook_sections ON handbook_section_progress.sectionId = handbook_sections.id 
         JOIN handbook_chapters ON handbook_sections.chapterId = handbook_chapters.id 
@@ -160,6 +171,9 @@ data class HandbookSectionCount(
 
 @Dao
 interface HandbookProgressDao {
+    @Query("SELECT * FROM handbook_section_progress")
+    suspend fun getAllProgress(): List<HandbookSectionProgressEntity>
+
     @Query("SELECT * FROM handbook_section_progress WHERE sectionId = :sectionId LIMIT 1")
     suspend fun getSectionProgressOnce(sectionId: String): HandbookSectionProgressEntity?
 

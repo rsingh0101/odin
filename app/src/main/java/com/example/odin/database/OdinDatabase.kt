@@ -25,9 +25,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HandbookFtsEntity::class,
         HandbookBlockFtsEntity::class,
         HandbookSectionProgressEntity::class,
-        HandbookLabProgressEntity::class
+        HandbookLabProgressEntity::class,
+        DailyDoseStateEntity::class,
+        DailyDoseQueueEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -39,8 +41,42 @@ abstract class OdinDatabase : RoomDatabase() {
     abstract fun chatDao(): ChatDao
     abstract fun handbookDao(): HandbookDao
     abstract fun handbookProgressDao(): HandbookProgressDao
+    abstract fun dailyDoseDao(): DailyDoseDao
 
     companion object {
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_dose_state` (
+                        `id` INTEGER NOT NULL,
+                        `currentLessonId` TEXT NOT NULL,
+                        `lastSelectionDate` TEXT NOT NULL,
+                        `cycleId` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_dose_queue` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `cycleId` INTEGER NOT NULL,
+                        `lessonId` TEXT NOT NULL,
+                        `handbookId` TEXT NOT NULL,
+                        `chapterId` TEXT NOT NULL,
+                        `position` INTEGER NOT NULL,
+                        `shown` INTEGER NOT NULL DEFAULT 0,
+                        `shownTimestamp` INTEGER
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_daily_dose_queue_cycleId` ON `daily_dose_queue` (`cycleId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_daily_dose_queue_lessonId` ON `daily_dose_queue` (`lessonId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_daily_dose_queue_shown` ON `daily_dose_queue` (`shown`)")
+            }
+        }
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

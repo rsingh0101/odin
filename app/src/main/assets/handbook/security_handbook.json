@@ -3,7 +3,7 @@
   "stackId": "security",
   "title": "Production Cloud & Application Security Handbook",
   "subtitle": "OWASP Top 10, Zero Trust, Cryptography, OAuth2/OIDC, Container & Supply Chain Security",
-  "version": "2026.1.0",
+  "version": "2026.1.1",
   "description": "Comprehensive security reference covering OWASP Top 10 Mitigations, Zero Trust Architecture, Public Key Infrastructure (PKI), TLS 1.3, OAuth2 & OpenID Connect, Container Security Scanning, SBOM Generation, Cosign Image Signing, and DevSecOps Audits.",
   "parts": [
     {

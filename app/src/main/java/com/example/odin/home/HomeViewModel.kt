@@ -2,8 +2,8 @@ package com.example.odin.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.odin.core.database.CurriculumRepository
-import com.example.odin.core.database.ConceptEntity
+import com.example.odin.core.database.DailyDoseRepository
+import com.example.odin.model.DailyDoseLesson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,25 +14,53 @@ import javax.inject.Inject
 
 data class HomeUiState(
     val isLoading: Boolean = true,
-    val dailyConcept: ConceptEntity? = null
+    val dailyLesson: DailyDoseLesson? = null,
+    val noContentAvailable: Boolean = false
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val curriculumRepository: CurriculumRepository
+    private val dailyDoseRepository: DailyDoseRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
+        loadDailyLesson()
+    }
+
+    fun loadDailyLesson() {
         viewModelScope.launch {
-            curriculumRepository.seedCurriculumIfNeeded()
-            val linuxConcepts = curriculumRepository.getTopConceptsForQuery("linux fundamentals")
+            _uiState.update { it.copy(isLoading = true) }
+            val lesson = try {
+                dailyDoseRepository.getTodayDailyDose()
+            } catch (_: Exception) {
+                null
+            }
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    dailyConcept = linuxConcepts.firstOrNull()
+                    dailyLesson = lesson,
+                    noContentAvailable = (lesson == null)
+                )
+            }
+        }
+    }
+
+    fun onExploreAnotherLesson() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val lesson = try {
+                dailyDoseRepository.exploreNextLesson()
+            } catch (_: Exception) {
+                null
+            }
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    dailyLesson = lesson ?: it.dailyLesson,
+                    noContentAvailable = (lesson == null && it.dailyLesson == null)
                 )
             }
         }

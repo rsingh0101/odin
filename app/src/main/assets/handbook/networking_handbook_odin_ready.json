@@ -1,0 +1,1410 @@
+{
+  "id": "networking-handbook",
+  "stackId": "networking",
+  "title": "Odin Networking Expertise Handbook",
+  "subtitle": "For Infrastructure & Platform Engineers \u2014 On-Prem Internals, Protocol Deep-Dives & the Linux Networking Toolbox",
+  "version": "2026.1.1",
+  "description": "Production-grade networking deep-dive reference covering OSI/TCP-IP models, Layer 2/3/4 protocols, core infrastructure services, NAT & firewalls, TLS & PKI, datacenter architecture, Linux kernel packet path, virtual networking, utility belt tools, performance tuning, Q&A scenarios, and rapid-fire facts.",
+  "parts": [
+    {
+      "id": "net-part-01",
+      "partNumber": 1,
+      "title": "Part 1 \u2013 Networking Foundations",
+      "subtitle": "Protocol models, Layer 2/3/4 mechanics, core services, NAT, firewalls, and TLS/PKI",
+      "chapters": [
+        {
+          "id": "net-ch-01",
+          "chapterNumber": 1,
+          "title": "Models and the Life of a Packet",
+          "sections": [
+            {
+              "id": "net-ch01-sec01",
+              "sectionNumber": "1.1",
+              "title": "OSI and TCP/IP Models & Layer Mapping",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch01-001",
+                  "blockType": "explanation",
+                  "title": "OSI Vocabulary vs. TCP/IP Reality",
+                  "content": "The OSI 7-layer model (Physical, Data Link, Network, Transport, Session, Presentation, Application) serves as the industry's shared vocabulary for boundary identification ('that's an L2 problem'). The TCP/IP 4-5 layer model represents engineering reality. Real network stacks map as: L1 Physical (bits and optical/electrical signals), L2 Data Link (Ethernet frames, MAC addresses, switch MAC tables), L3 Network (IP packets, routers, TTL), L4 Transport (TCP/UDP segments, ports), and L7 Application (HTTP, DNS, SSH), where OSI layers 5, 6, and 7 (Session, Presentation, TLS) are folded directly into application logic and userspace libraries."
+                },
+                {
+                  "id": "net-blk-ch01-002",
+                  "blockType": "comparison",
+                  "title": "Layer Abstraction & Data Unit Mapping",
+                  "content": "Protocol Data Units (PDUs) change terminology at each layer: L2 processes Frames, L3 processes Packets, L4 processes Segments (TCP) or Datagrams (UDP), and L7 handles Application Data (payload). Precision in terminology reflects operational clarity during packet inspection."
+                }
+              ]
+            },
+            {
+              "id": "net-ch01-sec02",
+              "sectionNumber": "1.2",
+              "title": "Encapsulation, Decapsulation, and Address Behaviors",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch01-003",
+                  "blockType": "mechanism",
+                  "title": "Encapsulation & Decapsulation Pipeline",
+                  "content": "When an application transmits data, outbound HTTP payload bytes are wrapped into a TCP segment containing source/destination ports and sequence numbers. This segment is encapsulated in an IP packet with source/destination IP addresses and TTL. The IP packet is wrapped in an Ethernet frame containing source/destination MAC addresses and a Frame Check Sequence (FCS) CRC checksum before entering the physical wire. Each network device unwraps only as far as required: L2 switches read MAC headers and forward frames; L3 routers strip L2 headers, inspect L3 IP headers, decrement TTL, and re-encapsulate the IP packet into a new L2 frame for the next-hop interface."
+                },
+                {
+                  "id": "net-blk-ch01-004",
+                  "blockType": "explanation",
+                  "title": "MAC vs. IP Address Invariants",
+                  "content": "A fundamental rule of packet routing: MAC addresses are hop-by-hop and change at every L3 boundary as packets are re-framed for the next physical or virtual interface. Destination IP addresses remain end-to-end invariant across the entire path from source host to destination host (until Network Address Translation (NAT) or proxy termination is explicitly performed)."
+                }
+              ]
+            },
+            {
+              "id": "net-ch01-sec03",
+              "sectionNumber": "1.3",
+              "title": "Same-Subnet vs. Different-Subnet Packet Delivery & Host Decisions",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch01-005",
+                  "blockType": "mechanism",
+                  "title": "Host Outbound Delivery Decision Algorithm",
+                  "content": "Before transmitting any IP packet, the local kernel networking stack performs a binary subnet comparison: destination IP bitwise-AND host subnet mask vs. local network ID. If the destination is inside the local subnet, the host issues an ARP request directly for the target host's MAC address and delivers the frame locally. If the destination is outside the local subnet, the host looks up its routing table, identifies the default gateway IP, issues an ARP request for the gateway's MAC address, and forwards the frame to the router."
+                },
+                {
+                  "id": "net-blk-ch01-006",
+                  "blockType": "troubleshooting",
+                  "title": "Default Gateway & Subnet Mask Pathology",
+                  "content": "Approximately half of all host connectivity failures stem from incorrect prefix masks or invalid default gateway settings. An overly broad subnet mask causes hosts to assume external IPs are local, triggering unanswerable ARP requests. An incorrect default gateway causes packets to be forwarded to a non-existent L3 next-hop."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-02",
+          "chapterNumber": 2,
+          "title": "Layer 2 \u2013 Ethernet, Switching and VLANs",
+          "sections": [
+            {
+              "id": "net-ch02-sec01",
+              "sectionNumber": "2.1",
+              "title": "Ethernet Frame Structure, MAC Addresses, OUI, and MTU",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch02-001",
+                  "blockType": "explanation",
+                  "title": "Ethernet Frame Fields & OUI Hardware Identification",
+                  "content": "Standard Ethernet frames carry 48-bit source and destination MAC addresses (burned into hardware NICs, where the first 3 bytes represent the vendor Organizationally Unique Identifier (OUI)), an EtherType field (0x0800 IPv4, 0x86DD IPv6, 0x8100 802.1Q VLAN tag), a payload of 46\u20131500 bytes, and a 4-byte Frame Check Sequence (FCS) CRC trailing checksum. Corrupt frames failing FCS are dropped silently by hardware NICs."
+                },
+                {
+                  "id": "net-blk-ch02-002",
+                  "blockType": "mechanism",
+                  "title": "MTU Defaults, Jumbo Frames, and Silent Black Holes",
+                  "content": "Maximum Transmission Unit (MTU) specifies the maximum payload size an interface accepts (1500 bytes standard Ethernet). Jumbo frames raise MTU to 9000 bytes, reducing per-packet CPU overhead on storage (iSCSI/NFS/NVMe-oF) and east-west replication networks. Mismatched MTU along a network path causes silent packet loss when packets with Don't Fragment (DF) set exceed a link's MTU and ICMP fragmentation-needed messages are blocked. Typical symptom: interactive SSH sessions work fine, but bulk data transfer or SCP hangs indefinitely."
+                }
+              ]
+            },
+            {
+              "id": "net-ch02-sec02",
+              "sectionNumber": "2.2",
+              "title": "Switch MAC/CAM Table Learning and Flooding Behavior",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch02-003",
+                  "blockType": "mechanism",
+                  "title": "CAM/MAC Learning and Hardware Forwarding",
+                  "content": "Ethernet switches inspect the source MAC address of every incoming frame and record the mapping of MAC address to ingress switch port in a Content-Addressable Memory (CAM) table (default aging ~300 seconds). Frames destined for known MAC addresses are forwarded exclusively out the mapped port. Frames destined for unknown unicast or broadcast MAC addresses are flooded out all ports in the matching VLAN. Switch lookup runs at wire rate in dedicated ASIC hardware."
+                },
+                {
+                  "id": "net-blk-ch02-004",
+                  "blockType": "explanation",
+                  "title": "Broadcast Domain & Blast Radius",
+                  "content": "A broadcast domain represents the set of all network interfaces that receive broadcast frames generated by any node. A broadcast domain maps directly to a VLAN and defines the physical blast radius of ARP storms, broadcast loops, and misbehaving NICs."
+                }
+              ]
+            },
+            {
+              "id": "net-ch02-sec03",
+              "sectionNumber": "2.3",
+              "title": "ARP Behavior, Pathologies, Gratuitous ARP, and NDP",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch02-005",
+                  "blockType": "mechanism",
+                  "title": "ARP Resolution & Neighbor Table Caching",
+                  "content": "Address Resolution Protocol (ARP) glues L3 IP addresses to L2 MAC addresses. When a host needs a destination MAC, it transmits a broadcast ARP request ('who has 10.0.0.1? tell 10.0.0.42'). The target host replies with a unicast ARP response, and both hosts cache the IP-to-MAC entry in kernel memory (viewable via `ip neigh`). In IPv6, ARP is replaced by Neighbor Discovery Protocol (NDP), utilizing ICMPv6 multicast Neighbor Solicitation (NS) and Neighbor Advertisement (NA) messages."
+                },
+                {
+                  "id": "net-blk-ch02-006",
+                  "blockType": "troubleshooting",
+                  "title": "Gratuitous ARP (GARP) & VIP Failover Mechanics",
+                  "content": "Gratuitous ARP (GARP) is an unsolicited ARP announcement ('IP 10.0.0.1 is now at MAC 00:50:56:xx:xx:xx') sent to force adjacent switches and hosts to update their ARP tables immediately. GARP is the core mechanism used by VRRP and keepalived during virtual IP (VIP) failover to point traffic to a new standby node. Stale ARP caches after failover cause connectivity loss until GARP is received or entries age out. Duplicate IPs trigger ARP cache flapping, causing intermittent connection drops."
+                },
+                {
+                  "id": "net-blk-ch02-007",
+                  "blockType": "code_example",
+                  "title": "Inspecting Kernel Neighbor / ARP Tables",
+                  "codeLanguage": "bash",
+                  "content": "ip neigh show                      # View L2 MAC to L3 IP ARP/NDP cache entries\nip neigh flush dev eth0             # Flush ARP cache on specific interface\narping -I eth0 -c 3 10.0.0.1       # Send broadcast ARP probes to detect duplicate IPs"
+                }
+              ]
+            },
+            {
+              "id": "net-ch02-sec04",
+              "sectionNumber": "2.4",
+              "title": "VLANs, 802.1Q Tagging, Port Types, and Inter-VLAN Routing",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch02-008",
+                  "blockType": "mechanism",
+                  "title": "802.1Q Header Tagging & Switch Port Roles",
+                  "content": "VLANs slice physical switch infrastructure into isolated logical broadcast domains (VLAN IDs 1\u20134094). IEEE 802.1Q tagging inserts a 4-byte VLAN header into the Ethernet frame. Access ports connect end hosts and carry untagged traffic assigned to a single VLAN. Trunk ports carry traffic for multiple VLANs tagged with 802.1Q headers (switch-to-switch and switch-to-hypervisor links). Trunk ports also define one untagged Native VLAN; native VLAN mismatches across trunk ends silently leak traffic between distinct VLANs."
+                },
+                {
+                  "id": "net-blk-ch02-009",
+                  "blockType": "explanation",
+                  "title": "Inter-VLAN Routing & The Engineering Trio",
+                  "content": "Routing traffic between distinct VLANs requires an L3 boundary: a Switch Virtual Interface (SVI) on a Layer 3 switch, or a subinterface trunk on a physical router (router-on-a-stick). In production infrastructure, the architectural trio moves together: one VLAN = one broadcast domain = one IP subnet."
+                }
+              ]
+            },
+            {
+              "id": "net-ch02-sec05",
+              "sectionNumber": "2.5",
+              "title": "Spanning Tree Protocol (STP/RSTP), PortFast, and BPDU Guard",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch02-010",
+                  "blockType": "mechanism",
+                  "title": "STP/RSTP Loop Prevention & Port States",
+                  "content": "Because Ethernet frames lack a Time To Live (TTL) field, Layer 2 physical loops create catastrophic, self-amplifying broadcast storms that exhaust switch backplanes within seconds. Spanning Tree Protocol (STP, 802.1D) and Rapid STP (RSTP, 802.1w) elect a root bridge and block redundant links to construct a single loop-free tree topology. RSTP converges in seconds, whereas legacy STP requires 30\u201350 seconds."
+                },
+                {
+                  "id": "net-blk-ch02-011",
+                  "blockType": "troubleshooting",
+                  "title": "PortFast & BPDU Guard Operational Safeguards",
+                  "content": "Edge switch ports connected to servers must be configured with PortFast, allowing ports to transition immediately to the forwarding state without waiting for STP listening/learning states. Without PortFast, fast DHCP requests or PXE boot sequences during server boot will time out before link readiness. BPDU Guard protects PortFast ports by instantly disabling (err-disabling) any port that receives a Bridge Protocol Data Unit (BPDU), preventing accidental switch loops."
+                }
+              ]
+            },
+            {
+              "id": "net-ch02-sec06",
+              "sectionNumber": "2.6",
+              "title": "Link Aggregation, LACP, Bonding, MLAG, and vPC",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch02-012",
+                  "blockType": "mechanism",
+                  "title": "LACP Flow Hashing & Bandwidth Aggregation Limits",
+                  "content": "Link Aggregation Control Protocol (LACP, IEEE 802.3ad) bundles multiple physical Ethernet links into a single logical channel to deliver throughput aggregation and link-level failover. Traffic is hashed across member links based on a 5-tuple or 2-tuple flow hash (src/dst MAC, src/dst IP, src/dst port). Crucial constraint: a single TCP flow always hashes to one member link and cannot exceed that individual link's speed; aggregate bandwidth utilization requires multiple concurrent flows."
+                },
+                {
+                  "id": "net-blk-ch02-013",
+                  "blockType": "code_example",
+                  "title": "Linux Bonding Modes & Dual-Switch Chassis Redundancy (MLAG/vPC)",
+                  "codeLanguage": "bash",
+                  "content": "# Linux kernel bonding configuration (Mode 4 = 802.3ad LACP)\nip link add bond0 type bond mode 802.3ad miimon 100 lacp_rate fast\nip link set eth0 master bond0\nip link set eth1 master bond0\ncat /proc/net/bonding/bond0          # Inspect LACP negotiation state and partner details"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-03",
+          "chapterNumber": 3,
+          "title": "Layer 3 \u2013 IP Addressing and Subnetting",
+          "sections": [
+            {
+              "id": "net-ch03-sec01",
+              "sectionNumber": "3.1",
+              "title": "IPv4 Addressing, Prefix Lengths, and Subnet Calculations",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch03-001",
+                  "blockType": "explanation",
+                  "title": "IPv4 Prefix Architecture & Usable Host Math",
+                  "content": "An IPv4 address consists of 32 bits divided into network bits and host bits by a CIDR prefix length (e.g., 10.20.30.40/24). Usable hosts per subnet equal 2^(32 - prefix) - 2, subtracting the reserved Network Address (all host bits 0) and Broadcast Address (all host bits 1). Point-to-point links using /31 prefixes represent an exception under RFC 3021, yielding exactly 2 usable host addresses without broadcast/network reservation."
+                },
+                {
+                  "id": "net-blk-ch03-002",
+                  "blockType": "mechanism",
+                  "title": "Mental Subnet Math via Block Sizes",
+                  "content": "To calculate subnet boundaries without binary conversion under operational pressure, use subnet block sizes: Block Size = 256 - Octet Value. A /26 prefix has an octet mask of 192, yielding a block size of 64 (subnets start at .0, .64, .128, .192). Example: IP 10.0.0.137/26 falls in the 128\u2013191 block, giving Network ID 10.0.0.128, Broadcast 10.0.0.191, and Usable Host Range 10.0.0.129\u201310.0.0.190."
+                }
+              ]
+            },
+            {
+              "id": "net-ch03-sec02",
+              "sectionNumber": "3.2",
+              "title": "Common CIDR Prefixes and Special IP Ranges",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch03-003",
+                  "blockType": "comparison",
+                  "title": "Cold-Reference CIDR Subnet Matrix",
+                  "content": "Prefix /30: 4 total (2 usable, router links). Prefix /29: 8 total (6 usable, small cluster VIPs). Prefix /28: 16 total (14 usable). Prefix /27: 32 total (30 usable). Prefix /26: 64 total (62 usable). Prefix /24: 256 total (254 usable, standard rack/VLAN). Prefix /22: 1024 total (1022 usable, large kubernetes pod block). Prefix /16: 65,536 total."
+                },
+                {
+                  "id": "net-blk-ch03-004",
+                  "blockType": "explanation",
+                  "title": "Reserved, Private, and Special-Purpose IPv4 Ranges",
+                  "content": "RFC 1918 Private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Loopback range: 127.0.0.0/8 (local host communication). Link-Local APIPA range: 169.254.0.0/16 (self-assigned when DHCP fails; also host-to-VM cloud metadata service at 169.254.169.254). Carrier-Grade NAT (CGNAT): 100.64.0.0/10. Multicast: 224.0.0.0/4. Documentation ranges: 192.0.2.0/24 (TEST-NET-1)."
+                }
+              ]
+            },
+            {
+              "id": "net-ch03-sec03",
+              "sectionNumber": "3.3",
+              "title": "VLSM, CIDR Planning, IPAM, and Overlap Prevention",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch03-005",
+                  "blockType": "production_checklist",
+                  "title": "Datacenter Subnet Allocation & IPAM Hygiene",
+                  "content": "When designing site network blocks (e.g., 10.20.0.0/16), carve subnets into dedicated functional pools using Variable Length Subnet Masking (VLSM): /24s for production servers, /24s for storage/backup VLANs, a /24 reserved for /30 or /31 router interconnect links, and dedicated management ranges. All IP assignments must be registered in an IP Address Management (IPAM) system (e.g., NetBox). Overlapping subnets across datacenter sites or VPN tunnels cause catastrophic routing ambiguity that breaks multi-datacenter connectivity."
+                }
+              ]
+            },
+            {
+              "id": "net-ch03-sec04",
+              "sectionNumber": "3.4",
+              "title": "IPv6 Architecture, SLAAC, NDP, ULA, and Link-Local",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch03-006",
+                  "blockType": "explanation",
+                  "title": "IPv6 Core Architecture & Autoconfiguration",
+                  "content": "IPv6 utilizes 128-bit hex-encoded addresses (e.g., 2001:db8::1). Key differences from IPv4: NAT is culturally absent (global unicast addresses used everywhere with firewalls providing protection); broadcast is eliminated in favor of multicast and Neighbor Discovery Protocol (NDP); Stateless Address Autoconfiguration (SLAAC) generates host addresses automatically from Router Advertisements (RAs); Link-Local addresses (fe80::/10) auto-configure on every interface; Unique Local Addresses (ULA, fc00::/7) function as private space. Standard IPv6 subnetting mandates a /64 prefix per subnet regardless of host count."
+                }
+              ]
+            },
+            {
+              "id": "net-ch03-sec05",
+              "sectionNumber": "3.5",
+              "title": "Point-to-Point Links and Host Routes (/31 and /32)",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch03-007",
+                  "blockType": "mechanism",
+                  "title": "Point-to-Point Links (/31) & Host Routes (/32)",
+                  "content": "RFC 3021 /31 prefixes optimize point-to-point router links by eliminating reserved network and broadcast IPs, allowing 2 IP addresses per link and conserving IPv4 space in large datacenter fabrics. /32 host routes specify a single host IP address, commonly used for loopback interface addresses, container endpoint routing, floating VIPs, and host-level traffic steering."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-04",
+          "chapterNumber": 4,
+          "title": "Routing \u2013 From Default Gateways to BGP",
+          "sections": [
+            {
+              "id": "net-ch04-sec01",
+              "sectionNumber": "4.1",
+              "title": "Longest-Prefix Matching and Routing Decisions",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch04-001",
+                  "blockType": "mechanism",
+                  "title": "Longest-Prefix Match (LPM) Algorithm",
+                  "content": "When a router or kernel forwards an IP packet, it evaluates its routing table against the destination IP address using the Longest-Prefix Match (LPM) rule. The table entry with the most specific (longest) prefix length always wins. A /32 host route overrides a /24 subnet route, which overrides a /16 aggregate, which overrides the 0.0.0.0/0 default route. Default route 0.0.0.0/0 matches all traffic as a last resort."
+                },
+                {
+                  "id": "net-blk-ch04-002",
+                  "blockType": "code_example",
+                  "title": "Inspecting Kernel Routing Decisions in Linux",
+                  "codeLanguage": "bash",
+                  "content": "ip route get 8.8.8.8                # Query kernel for exact interface, gateway, and source IP used\nip route show                       # Display main kernel routing table"
+                }
+              ]
+            },
+            {
+              "id": "net-ch04-sec02",
+              "sectionNumber": "4.2",
+              "title": "Static vs. Dynamic Routing Protocols",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch04-003",
+                  "blockType": "comparison",
+                  "title": "Static vs. Dynamic Routing Operational Models",
+                  "content": "Static routing requires manual route entries; it is predictable but fails to reconverge automatically when physical paths die. Dynamic routing protocols exchange reachability updates automatically to route around network failures. Interior Gateway Protocols (IGPs, like OSPF) manage routing within an administrative domain, while Exterior Gateway Protocols (EGPs, like BGP) manage routing between distinct Autonomous Systems."
+                }
+              ]
+            },
+            {
+              "id": "net-ch04-sec03",
+              "sectionNumber": "4.3",
+              "title": "OSPF Mechanics, Areas, LSAs, and Adjacency Formation",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch04-004",
+                  "blockType": "mechanism",
+                  "title": "OSPF Link-State Protocol & Area Architecture",
+                  "content": "Open Shortest Path First (OSPF) is a link-state IGP. Every OSPF router floods Link-State Advertisements (LSAs) so all routers in an area build an identical topology map. Each router runs Dijkstra's Shortest Path First (SPF) algorithm to calculate optimal routes based on interface cost (inversely proportional to bandwidth). Area 0 (Backbone Area) forms the core to which all non-backbone areas must connect, limiting LSA flooding domains."
+                },
+                {
+                  "id": "net-blk-ch04-005",
+                  "blockType": "troubleshooting",
+                  "title": "OSPF Adjacency Failure Modes",
+                  "content": "OSPF routers form neighbor adjacencies by exchanging Hello packets. If an adjacency gets stuck in EXSTART/EXCHANGE state, verify the following parameters for mismatches: (1) Interface MTU mismatch (most common cause of stuck EXSTART), (2) Area ID mismatch, (3) Subnet mask mismatch, (4) Hello/Dead timer interval mismatch, or (5) Authentication key mismatch."
+                }
+              ]
+            },
+            {
+              "id": "net-ch04-sec04",
+              "sectionNumber": "4.4",
+              "title": "BGP, AS Paths, Attributes, and Data Center Fabrics",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch04-006",
+                  "blockType": "mechanism",
+                  "title": "BGP Path-Vector Routing & Decision Hierarchy",
+                  "content": "Border Gateway Protocol (BGP) is a path-vector protocol powering inter-domain internet routing and modern leaf-spine datacenter fabrics (RFC 7938). BGP routes carry an Autonomous System (AS) path to prevent loops. BGP route selection follows a strict attribute hierarchy: (1) Highest Local Preference, (2) Shortest AS-Path length, (3) Lowest Multi-Exit Discriminator (MED), (4) eBGP over iBGP, (5) Lowest IGP metric to next-hop."
+                },
+                {
+                  "id": "net-blk-ch04-007",
+                  "blockType": "explanation",
+                  "title": "eBGP Datacenter Fabrics & Kubernetes BGP Peering",
+                  "content": "External BGP (eBGP) between distinct AS numbers per rack leaf and spine switch provides deterministic, scale-out fabric routing without STP. On-premises Kubernetes clusters use BGP daemons (MetalLB, Calico, kube-vip) to peer directly with Top-of-Rack (ToR) switches, advertising LoadBalancer VIPs and Pod CIDRs directly into the physical network."
+                }
+              ]
+            },
+            {
+              "id": "net-ch04-sec05",
+              "sectionNumber": "4.5",
+              "title": "ECMP, VRFs, VRRP, and Linux Policy Routing",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch04-008",
+                  "blockType": "mechanism",
+                  "title": "ECMP Flow Hashing & VRF Routing Isolation",
+                  "content": "Equal-Cost Multi-Path (ECMP) distributes traffic across multiple equal-cost routing paths by hashing packet fields (5-tuple). Hashing preserves per-flow packet ordering. Virtual Routing and Forwarding (VRF) creates multiple isolated routing tables on a single physical router or Linux host, isolating management, production, and tenant traffic."
+                },
+                {
+                  "id": "net-blk-ch04-009",
+                  "blockType": "troubleshooting",
+                  "title": "VRRP Gateway Failover & Linux Policy Routing",
+                  "content": "Virtual Router Redundancy Protocol (VRRP, implemented by keepalived on Linux) floats a virtual default gateway IP and virtual MAC (00:00:5e:00:01:xx) between redundant master/backup routers. On multi-homed Linux servers, Linux Policy Routing (`ip rule` + custom route tables) is mandatory to ensure return traffic exits via the exact interface it arrived on; without policy routing, asymmetric return paths trigger stateful firewall drops."
+                },
+                {
+                  "id": "net-blk-ch04-010",
+                  "blockType": "code_example",
+                  "title": "Linux VRF & Policy Routing Configuration",
+                  "codeLanguage": "bash",
+                  "content": "# Create VRF interface and assign to routing table 100\nip link add vrf-mgmt type vrf table 100\nip link set dev eth0 master vrf-mgmt\nip link set vrf-mgmt up\n\n# Configure policy routing rule based on source IP subnet\nip rule add from 10.9.0.0/24 table 90\nip route add default via 10.9.0.1 dev eth1 table 90"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-05",
+          "chapterNumber": 5,
+          "title": "Transport \u2013 TCP and UDP",
+          "sections": [
+            {
+              "id": "net-ch05-sec01",
+              "sectionNumber": "5.1",
+              "title": "TCP Three-Way Handshake and Option Negotiation",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch05-001",
+                  "blockType": "mechanism",
+                  "title": "TCP 3-Way Handshake & Option Exchanges",
+                  "content": "TCP establishes reliable connections via a 3-way handshake: (1) Client sends SYN with an Initial Sequence Number (ISN_c) and options, (2) Server responds with SYN-ACK (ISN_s, ACK = ISN_c + 1), (3) Client returns ACK (ACK = ISN_s + 1). Handshake options negotiate vital transport parameters: Maximum Segment Size (MSS), Window Scale factor, Selective Acknowledgment (SACK) support, and Timestamps."
+                },
+                {
+                  "id": "net-blk-ch05-002",
+                  "blockType": "troubleshooting",
+                  "title": "MSS Clamping Mechanics",
+                  "content": "Maximum Segment Size (MSS) represents the maximum TCP payload bytes per segment (MSS = MTU - 40 bytes for IPv4 headers). Edge routers and firewalls perform MSS Clamping on SYN packets passing through IPsec/GRE/VXLAN tunnels to force endpoints to shrink segment sizes, preventing PMTUD black hole drops."
+                }
+              ]
+            },
+            {
+              "id": "net-ch05-sec02",
+              "sectionNumber": "5.2",
+              "title": "Reliability, Flow Control, Congestion Control, and BDP",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch05-003",
+                  "blockType": "mechanism",
+                  "title": "Flow Control (rwnd) vs. Congestion Control (cwnd)",
+                  "content": "Reliability relies on byte-level Sequence/ACK numbers and SACK. Flow control prevents receiver buffer exhaustion via the advertised Receiver Window (rwnd); an app not reading from its socket advertises a Zero-Window, pausing sender transmission. Congestion control probes network capacity via the Congestion Window (cwnd). CUBIC (Linux default) uses loss-based backoff. BBR models Bottleneck Bandwidth and RTT, excelling on WAN links with random loss."
+                },
+                {
+                  "id": "net-blk-ch05-004",
+                  "blockType": "explanation",
+                  "title": "Bandwidth-Delay Product (BDP) & Socket Buffer Autotuning",
+                  "content": "Bandwidth-Delay Product (BDP = Bottleneck Bandwidth x Round-Trip Time) defines the volume of data that must be in flight to fully saturate a network pipe. Example: 1 Gbps WAN link with 20 ms RTT requires 2.5 MB of in-flight buffer data. If socket buffers (`net.ipv4.tcp_rmem`/`tcp_wmem`) are capped below BDP, throughput is mathematically bottlenecked regardless of available link bandwidth."
+                },
+                {
+                  "id": "net-blk-ch05-005",
+                  "blockType": "code_example",
+                  "title": "Inspecting Kernel TCP Internal Socket Metrics with ss",
+                  "codeLanguage": "bash",
+                  "content": "ss -ti state established '( dport = :443 )'    # Display rtt, cwnd, ssthresh, pacing rate, and retransmits per socket"
+                }
+              ]
+            },
+            {
+              "id": "net-ch05-sec03",
+              "sectionNumber": "5.3",
+              "title": "TCP Teardown, Connection States, and Port Exhaustion",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch05-006",
+                  "blockType": "mechanism",
+                  "title": "TCP Teardown States: TIME_WAIT vs. CLOSE_WAIT",
+                  "content": "TCP teardown exchanges FIN/ACK packets in both directions. The active closer enters TIME_WAIT state for 2x Maximum Segment Lifetime (2xMSL ~60 seconds) to absorb delayed packets; setting `net.ipv4.tcp_tw_reuse=1` allows safe outbound connection reuse. Accumulating CLOSE_WAIT states indicates an application file descriptor leak bug where the remote peer closed the socket but the local application process failed to call `close()`."
+                },
+                {
+                  "id": "net-blk-ch05-007",
+                  "blockType": "troubleshooting",
+                  "title": "Ephemeral Port Exhaustion on Outbound Proxies",
+                  "content": "Outbound proxies and load balancers making high volumes of concurrent connections to a single backend IP:port deplete the local client ephemeral port range (default 32768\u201360999 ~28k ports). Remediation: (1) Widen `net.ipv4.ip_local_port_range`, (2) Enable HTTP/TCP connection pooling/keep-alives, (3) Bind outbound proxy traffic across multiple source IP addresses."
+                }
+              ]
+            },
+            {
+              "id": "net-ch05-sec04",
+              "sectionNumber": "5.4",
+              "title": "Listen Queue Internals: SYN Queue, Accept Queue, and Syncookies",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch05-008",
+                  "blockType": "mechanism",
+                  "title": "SYN Queue vs. Accept Queue Dynamics",
+                  "content": "When a TCP socket listens, the kernel manages two queues: (1) SYN Queue (stores half-open connections awaiting final ACK; target of SYN flood attacks, mitigated by TCP Syncookies), (2) Accept Queue (stores fully established TCP connections awaiting application `accept()` calls, bounded by `listen(backlog)` and capped by `net.core.somaxconn`)."
+                },
+                {
+                  "id": "net-blk-ch05-009",
+                  "blockType": "troubleshooting",
+                  "title": "Accept Queue Overflow Diagnostics",
+                  "content": "When an application thread blocks and fails to drain the Accept Queue, the queue overflows. The kernel silently drops incoming ACKs or responds with TCP RSTs, causing new client connection timeouts while the application process appears healthy."
+                },
+                {
+                  "id": "net-blk-ch05-010",
+                  "blockType": "code_example",
+                  "title": "Diagnosing Listener Backlog Overflows",
+                  "codeLanguage": "bash",
+                  "content": "ss -lnt                             # Inspect Send-Q (configured backlog limit) and Recv-Q (current queued connections)\nnstat -az | grep -i ListenOverflows # Counter incrementing when accept queue drops connections"
+                }
+              ]
+            },
+            {
+              "id": "net-ch05-sec05",
+              "sectionNumber": "5.5",
+              "title": "UDP Characteristics, Failure Modes, and QUIC / HTTP/3",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch05-011",
+                  "blockType": "explanation",
+                  "title": "UDP Protocol Mechanics & Applications",
+                  "content": "UDP is connectionless, unordered, and unacknowledged, eliminating handshake latency. Used where applications handle reliability or low latency dominates: DNS, NTP, VXLAN, WireGuard, QUIC. UDP failure modes manifest as silent packet drops when socket receive buffers fill (monitor `nstat Udp:InErrors`, increase `net.core.rmem_max`). Firewalling UDP creates stateful conntrack entries based on timer timeouts."
+                },
+                {
+                  "id": "net-blk-ch05-012",
+                  "blockType": "mechanism",
+                  "title": "QUIC / HTTP/3 Protocol Stack Evolution",
+                  "content": "QUIC reimplements TCP-like congestion control, loss recovery, and TLS 1.3 encryption in userspace on top of UDP port 443. QUIC solves TCP head-of-line blocking across multiplexed HTTP/3 streams and enables seamless connection migration across network IP changes. Middleboxes see only encrypted UDP payloads."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-06",
+          "chapterNumber": 6,
+          "title": "Core Infrastructure Services",
+          "sections": [
+            {
+              "id": "net-ch06-sec01",
+              "sectionNumber": "6.1",
+              "title": "DHCP DORA Process, Relays, and Security",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch06-001",
+                  "blockType": "mechanism",
+                  "title": "DHCP DORA Exchange & Relay Mechanics",
+                  "content": "DHCP grants IP configuration via the 4-packet DORA exchange: Discover (broadcast) -> Offer (unicast/broadcast) -> Request (broadcast) -> Acknowledgment (unicast). Leases renew at T1 (50% lease duration). Because layer 2 broadcasts do not cross routed subnet boundaries, every routed server VLAN requires a DHCP Relay (`ip helper-address`) configured on its default gateway router to forward broadcasts as unicast packets to central DHCP servers. Missing DHCP relays are the top cause of newly provisioned VLAN connectivity failures."
+                },
+                {
+                  "id": "net-blk-ch06-002",
+                  "blockType": "troubleshooting",
+                  "title": "DHCP Security & APIPA Diagnostics",
+                  "content": "Rogue DHCP servers offering invalid gateways are mitigated on switches via DHCP Snooping, which trusts DHCP offers only on designated uplink ports. A host assigning itself an APIPA address (169.254.x.x) indicates that the DORA exchange failed to complete."
+                }
+              ]
+            },
+            {
+              "id": "net-ch06-sec02",
+              "sectionNumber": "6.2",
+              "title": "DNS Resolution Chain, Server Types, and Record Types",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch06-003",
+                  "blockType": "mechanism",
+                  "title": "DNS Hierarchy & Resolution Walk",
+                  "content": "DNS resolution traverses: Stub Resolver -> Recursive Resolver (caches by TTL) -> Root (.) -> TLD (.com) -> Authoritative Nameservers. Production on-premises environments run internal authoritative zones combined with recursive resolvers using conditional forwarding (corp domain -> internal DNS; public -> upstream) and split-horizon views (different responses for internal vs. external clients)."
+                },
+                {
+                  "id": "net-blk-ch06-004",
+                  "blockType": "explanation",
+                  "title": "Core DNS Record Types & TTL Strategy",
+                  "content": "Record types: A (IPv4), AAAA (IPv6), CNAME (canonical alias; illegal at zone apex), MX (mail), TXT (SPF/DKIM/verification), SRV (service locator with port/priority), PTR (reverse IP lookup), NS/SOA (zone delegation/metadata). Pre-migration strategy: lower record TTLs days before IP migrations, not during."
+                }
+              ]
+            },
+            {
+              "id": "net-ch06-sec03",
+              "sectionNumber": "6.3",
+              "title": "DNS Diagnostics: dig, getent, and NSS Resolution",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch06-005",
+                  "blockType": "code_example",
+                  "title": "Diagnostic DNS Inspection Ladder",
+                  "codeLanguage": "bash",
+                  "content": "dig +short app.corp.example.com     # Concise IP lookup via configured resolver\ndig @10.0.0.2 app.corp.example.com  # Query specific authoritative server directly bypassing cache\ndig +trace app.corp.example.com     # Walk resolution hierarchy from root servers down"
+                },
+                {
+                  "id": "net-blk-ch06-006",
+                  "blockType": "troubleshooting",
+                  "title": "dig vs. getent NSS Resolution Discrepancy",
+                  "content": "`dig` issues direct DNS queries over port 53. Application processes resolve names through the C library Name Service Switch (`/etc/nsswitch.conf` -> `/etc/hosts` then DNS). When `dig` succeeds but an application fails to resolve a hostname, inspect `/etc/nsswitch.conf` and `/etc/hosts` using `getent hosts <name>` to diagnose local configuration override discrepancies."
+                }
+              ]
+            },
+            {
+              "id": "net-ch06-sec04",
+              "sectionNumber": "6.4",
+              "title": "NTP, Time Synchronization, and Clock Skew",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch06-007",
+                  "blockType": "mechanism",
+                  "title": "NTP Stratum Hierarchy & Operational Impact",
+                  "content": "Network Time Protocol (NTP) organizes time sources into a Stratum hierarchy (Stratum 0 reference atomic/GPS clocks -> Stratum 1 servers -> Stratum 2 edge servers). Server daemons (`chrony`) maintain microsecond synchronization. Unresolved clock skew breaks TLS certificate validation, Kerberos/Active Directory authentication tokens, and distributed log correlation."
+                }
+              ]
+            },
+            {
+              "id": "net-ch06-sec05",
+              "sectionNumber": "6.5",
+              "title": "Bare-Metal Provisioning: PXE Boot, TFTP, iPXE, and Automation",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch06-008",
+                  "blockType": "mechanism",
+                  "title": "PXE Boot Execution Chain & Provisioning",
+                  "content": "Bare-metal network provisioning follows: (1) NIC PXE firmware issues DHCP request, (2) DHCP server returns IP, Next-Server IP (Option 66), and Boot Filename (Option 67), (3) Host downloads initial bootloader via TFTP, (4) Advanced bootloader (iPXE) fetches OS kernel/initrd over HTTP, (5) Automated installers (Kickstart, Preseed, cloud-init, Tinkerbell, MaaS) execute unattended provisioning. 90% of PXE boot failures are caused by misconfigured DHCP relays or missing VLAN trunking."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-07",
+          "chapterNumber": 7,
+          "title": "NAT, Firewalls and Connection Tracking",
+          "sections": [
+            {
+              "id": "net-ch07-sec01",
+              "sectionNumber": "7.1",
+              "title": "NAT Architectures: SNAT, Masquerading, DNAT, Hairpin, and Static NAT",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch07-001",
+                  "blockType": "mechanism",
+                  "title": "NAT Modes & Payload Rewriting Consequences",
+                  "content": "Source NAT (SNAT) / Masquerade rewrites private source IPs to a public egress IP. Destination NAT (DNAT) rewrites destination IPs for incoming load balancer VIPs or port forwards. Hairpin NAT allows internal clients to access internal services via their external public IP. Static 1:1 NAT maps IPs bidirectionally. Operational impact: NAT obscures client source IPs, requiring HTTP `X-Forwarded-For` headers or HAProxy PROXY protocol to pass real client identities to backends."
+                }
+              ]
+            },
+            {
+              "id": "net-ch07-sec02",
+              "sectionNumber": "7.2",
+              "title": "Connection Tracking Mechanics and Conntrack Table Limits",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch07-002",
+                  "blockType": "mechanism",
+                  "title": "Stateful Netfilter Connection Tracking (conntrack)",
+                  "content": "Stateful firewalls and NAT rely on the Linux kernel `nf_conntrack` module. The first packet of a 5-tuple flow undergoes full firewall rule evaluation; accepted flows create a conntrack table entry so subsequent packets match `ESTABLISHED,RELATED` state and fast-path through the kernel."
+                },
+                {
+                  "id": "net-blk-ch07-003",
+                  "blockType": "troubleshooting",
+                  "title": "Conntrack Table Exhaustion Diagnostics",
+                  "content": "The conntrack table has a finite capacity (`net.netfilter.nf_conntrack_max`). When high connection rates exhaust the table, the kernel silently drops new connection attempts (NEW) while existing ESTABLISHED flows continue to work. Signature: 'intermittent connection failures under burst load' on NAT gateways or busy Kubernetes nodes (`dmesg` reports 'nf_conntrack: table full')."
+                },
+                {
+                  "id": "net-blk-ch07-004",
+                  "blockType": "code_example",
+                  "title": "Inspecting Kernel Conntrack State & Utilization",
+                  "codeLanguage": "bash",
+                  "content": "conntrack -C                        # Display current active conntrack entry count\nsysctl net.netfilter.nf_conntrack_max # Display maximum conntrack table capacity limit"
+                }
+              ]
+            },
+            {
+              "id": "net-ch07-sec03",
+              "sectionNumber": "7.3",
+              "title": "NAT Timeouts, TCP Keepalives, and Asymmetric Routing",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch07-005",
+                  "blockType": "troubleshooting",
+                  "title": "Conntrack Idle Timeouts & Asymmetric Drops",
+                  "content": "Conntrack entries for idle connections expire after configurable timeouts (e.g., 5 days for established TCP, 30s for UDP). Long-lived idle database sessions drop abruptly when firewall conntrack entries age out; remediation requires configuring application TCP keepalives below the firewall timeout threshold. Asymmetric routing (where outbound and inbound packets take different physical paths) breaks stateful firewalls, causing return packets to be dropped as INVALID."
+                }
+              ]
+            },
+            {
+              "id": "net-ch07-sec04",
+              "sectionNumber": "7.4",
+              "title": "Network Segmentation, DMZ, and Microsegmentation",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch07-006",
+                  "blockType": "production_checklist",
+                  "title": "Zero-Trust East-West Microsegmentation Security",
+                  "content": "Traditional perimeter security (untrusted internet -> DMZ -> internal network) is obsolete. Production environments mandate microsegmentation: default-deny east-west (server-to-server) firewall policies, explicit port/protocol allowlists between workloads, and comprehensive logging of dropped packets."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-08",
+          "chapterNumber": 8,
+          "title": "TLS and PKI",
+          "sections": [
+            {
+              "id": "net-ch08-sec01",
+              "sectionNumber": "8.1",
+              "title": "TLS 1.3 Handshake vs. 1.2 and Cryptographic Mechanics",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch08-001",
+                  "blockType": "mechanism",
+                  "title": "TLS 1.3 1-RTT Handshake & Forward Secrecy",
+                  "content": "TLS 1.3 completes cryptographic negotiation in a single round-trip (1-RTT): (1) Client sends ClientHello containing supported cipher suites, Server Name Indication (SNI cleartext hostname), and key share, (2) Server responds with ServerHello, presented X.509 certificate, and server key share. Both sides derive ephemeral session keys via Elliptic-Curve Diffie-Hellman (ECDHE), guaranteeing Perfect Forward Secrecy (PFS). Legacy TLS 1.2 required 2-RTTs and permitted non-PFS RSA key exchange."
+                }
+              ]
+            },
+            {
+              "id": "net-ch08-sec02",
+              "sectionNumber": "8.2",
+              "title": "X.509 Certificates, SAN, and Trust Chain Validation",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch08-002",
+                  "blockType": "mechanism",
+                  "title": "X.509 Certificate Structure & Chain Validation",
+                  "content": "An X.509 certificate binds a public key to domain identities listed in Subject Alternative Name (SAN) extension fields (Common Name (CN) is deprecated). Validation verifies: signature chain up to a trusted Root CA, valid date range, SAN domain match, and revocation status. Servers must present the full certificate chain (leaf certificate + intermediate CAs) excluding the root."
+                },
+                {
+                  "id": "net-blk-ch08-003",
+                  "blockType": "troubleshooting",
+                  "title": "Missing Intermediate Certificate Pathology",
+                  "content": "The classic signature 'HTTPS works in web browsers but fails in `curl`, Python, or Java' is caused by servers omitting intermediate CA certificates from their TLS handshake payload. Desktop web browsers cache and fetch missing intermediates automatically via AIA fetching, whereas CLI tools and SDK runtime trust stores enforce strict chain completeness."
+                }
+              ]
+            },
+            {
+              "id": "net-ch08-sec03",
+              "sectionNumber": "8.3",
+              "title": "mTLS, Internal PKI, and Automated Certificate Lifecycle",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch08-004",
+                  "blockType": "production_checklist",
+                  "title": "mTLS & Automated Certificate Management",
+                  "content": "Mutual TLS (mTLS) requires clients to present signed X.509 certificates, delivering cryptographic machine identity for service-to-service communication (etcd, kubelet, service meshes). Production PKI relies on internal CAs (HashiCorp Vault PKI, step-ca, AD CS) issuing short-lived certificates automated via the ACME protocol. Root CAs must be distributed across all host and container trust stores."
+                }
+              ]
+            },
+            {
+              "id": "net-ch08-sec04",
+              "sectionNumber": "8.4",
+              "title": "Practical TLS Diagnostics: openssl and curl",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch08-005",
+                  "blockType": "code_example",
+                  "title": "TLS Handshake & Certificate Diagnostic Commands",
+                  "codeLanguage": "bash",
+                  "content": "# Inspect TLS handshake, presented certificate chain, and SNI behavior\nopenssl s_client -connect app.corp.example.com:443 -servername app.corp.example.com\n\n# Inspect local certificate expiration dates and SAN entries\nopenssl x509 -in /etc/ssl/certs/server.crt -noout -text -dates\n\n# Verbose curl inspection enforcing strict TLS validation\ncurl -vkI https://app.corp.example.com/"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "net-part-02",
+      "partNumber": 2,
+      "title": "Part 2 \u2013 On-Prem and Linux Deep Internals",
+      "subtitle": "Datacenter fabrics, Linux kernel packet path, virtual networking, utility belt, tuning, Q&A scenarios, and rapid-fire knowledge",
+      "chapters": [
+        {
+          "id": "net-ch-09",
+          "chapterNumber": 9,
+          "title": "Datacenter Network Architecture",
+          "sections": [
+            {
+              "id": "net-ch09-sec01",
+              "sectionNumber": "9.1",
+              "title": "Physical Datacenter Anatomy and Rack Wiring",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch09-001",
+                  "blockType": "explanation",
+                  "title": "Physical Datacenter Network Segmentation",
+                  "content": "Datacenter racks feature dual Top-of-Rack (ToR) switch pairs with servers dual-homed across switches using LACP bonds (MLAG/vPC). Production datacenters isolate physical/VLAN traffic into dedicated networks: (1) Production Data, (2) Storage (iSCSI/NFS/NVMe-oF tuned with Jumbo Frames), (3) Live Migration / vMotion, (4) Backup traffic, and (5) Out-of-Band (OOB) Management (IPMI/iDRAC/iLO on dedicated physical switches \u2014 the network used when production networking is completely down)."
+                }
+              ]
+            },
+            {
+              "id": "net-ch09-sec02",
+              "sectionNumber": "9.2",
+              "title": "Three-Tier vs. Leaf-Spine (Clos) Architecture",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch09-002",
+                  "blockType": "comparison",
+                  "title": "Three-Tier vs. Leaf-Spine (Clos) Topology",
+                  "content": "Legacy 3-tier designs (Core/Aggregation/Access) optimized north-south traffic but relied on Spanning Tree Protocol (STP), blocking half of available links. Modern east-west microservice traffic mandates Clos leaf-spine architecture: every leaf (ToR) connects to every spine switch; leaves and spines never peer directly with each other. Benefits: predictable 3-hop latency between any servers, linear bandwidth scaling by adding spines, eBGP fabric routing (RFC 7938), and full ECMP load spreading across all active links without STP."
+                }
+              ]
+            },
+            {
+              "id": "net-ch09-sec03",
+              "sectionNumber": "9.3",
+              "title": "VXLAN Overlay, VTEPs, EVPN Control Plane, and MTU Overhead",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch09-003",
+                  "blockType": "mechanism",
+                  "title": "VXLAN Overlays & BGP EVPN Control Plane",
+                  "content": "VXLAN encapsulates Layer 2 Ethernet frames inside Layer 4 UDP packets (port 4789), extending L2 networks across an L3 routed leaf-spine fabric using a 24-bit VXLAN Network Identifier (VNI, supporting 16 million logical segments vs. 4094 VLANs). VXLAN Tunnel Endpoints (VTEPs) on leaf switches or hypervisors perform encap/decap. BGP EVPN acts as the control plane to distribute MAC-to-VTEP mappings, eliminating flood-and-learn multicast."
+                },
+                {
+                  "id": "net-blk-ch09-004",
+                  "blockType": "troubleshooting",
+                  "title": "VXLAN Encap MTU Overhead Pathologies",
+                  "content": "VXLAN encapsulation adds approximately 50 bytes of overhead (Outer Ethernet + Outer IP + UDP + VXLAN headers). The underlying physical network (underlay) MTU MUST be configured larger than the workload (overlay) MTU (e.g., underlay MTU 1600 or 9000 for workload MTU 1500). Mismatched underlay MTU causes silent packet drops for large encapsulated packets."
+                }
+              ]
+            },
+            {
+              "id": "net-ch09-sec04",
+              "sectionNumber": "9.4",
+              "title": "Datacenter Traffic Patterns, Anycast Gateways, and DCI",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch09-005",
+                  "blockType": "explanation",
+                  "title": "East-West Traffic, Anycast Gateways, and DCI",
+                  "content": "Modern datacenter workloads are dominated by East-West (server-to-server) traffic. ToRs enforce oversubscription ratios (e.g., 3:1 server bandwidth to uplink capacity). Anycast Gateways configure identical default gateway IP and MAC addresses across all leaf switches, allowing seamless VM/container mobility without changing default gateways. Data Center Interconnect (DCI) leverages dark fiber and DWDM to link separate datacenter sites."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-10",
+          "chapterNumber": 10,
+          "title": "How Linux Actually Moves Packets",
+          "sections": [
+            {
+              "id": "net-ch10-sec01",
+              "sectionNumber": "10.1",
+              "title": "NIC Ingress Receive Path: DMA, Ring Buffers, Interrupts, and NAPI",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch10-001",
+                  "blockType": "mechanism",
+                  "title": "Linux Kernel Ingress Receive Data Path",
+                  "content": "Packet ingress sequence: (1) Frame arrives at NIC, (2) NIC uses DMA to write frame directly into driver Ring Buffer memory slots, (3) NIC issues hardware IRQ, (4) Kernel NAPI driver context switches IRQ to polling mode under heavy load to amortize interrupt overhead, (5) Driver allocates `sk_buff` structure, (6) Generic Receive Offload (GRO) coalesces adjacent segments, (7) Packet taps capture frames (where `tcpdump` executes), (8) XDP/tc hooks execute, (9) Netfilter PREROUTING -> L3 Routing Decision -> INPUT -> L4 Socket Receive Buffer -> Application wakes from `epoll`."
+                },
+                {
+                  "id": "net-blk-ch10-002",
+                  "blockType": "troubleshooting",
+                  "title": "Ring Buffer Overflow & rx_dropped Diagnostics",
+                  "content": "If kernel packet processing cannot keep pace with ingress rates, driver ring buffers overflow. Packets are dropped at the hardware level, incrementing `rx_dropped` or `rx_missed` counters in `ethtool -S`. Remediation: expand ring buffer size via `ethtool -G eth0 rx 4096`."
+                }
+              ]
+            },
+            {
+              "id": "net-ch10-sec02",
+              "sectionNumber": "10.2",
+              "title": "Linux Transmit Path, qdisc, GSO/TSO, and Egress Processing",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch10-003",
+                  "blockType": "mechanism",
+                  "title": "Linux Kernel Egress Transmit Data Path",
+                  "content": "Packet egress sequence: Application `write()` -> Socket Send Buffer -> Netfilter OUTPUT/POSTROUTING -> Queueing Discipline (`qdisc`: fq, fq_codel, htb) -> Generic/TCP Segmentation Offload (GSO/TSO) builds large data blocks -> Hardware NIC slices payload into MTU-sized frames on the wire."
+                }
+              ]
+            },
+            {
+              "id": "net-ch10-sec03",
+              "sectionNumber": "10.3",
+              "title": "Multi-Core Packet Scaling: RSS, RPS, RFS, and Softirq Tuning",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch10-004",
+                  "blockType": "mechanism",
+                  "title": "Multi-Core Packet Scaling: RSS, RPS, and RFS",
+                  "content": "Single NIC queues cap processing to a single CPU core. Hardware Receive Side Scaling (RSS) hashes incoming flows across multiple hardware RX queues, each triggering a distinct CPU IRQ. Software Receive Packet Steering (RPS) and Receive Flow Steering (RFS) steer packet processing to the specific CPU core where the consuming application thread runs, maximizing CPU cache warmth."
+                },
+                {
+                  "id": "net-blk-ch10-005",
+                  "blockType": "troubleshooting",
+                  "title": "Softirq CPU Saturation Diagnostics",
+                  "content": "Packet processing occurs in deferred kernel `softirq` context. In `mpstat`, inspect `%si` utilization. If a single CPU core pegs at 100% `%si` while adjacent cores sit idle, IRQ affinity steering is misconfigured or `irqbalance` requires manual CPU pinning."
+                }
+              ]
+            },
+            {
+              "id": "net-ch10-sec04",
+              "sectionNumber": "10.4",
+              "title": "NIC Offloads, XDP, and AF_XDP Kernel Bypass",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch10-006",
+                  "blockType": "mechanism",
+                  "title": "Hardware Offloads & XDP / AF_XDP eBPF Hooks",
+                  "content": "NIC offloads (Checksum, TSO, GRO) offload packet processing from CPU to hardware. Express Data Path (XDP) runs eBPF code directly in the NIC driver at packet arrival, executing line-rate packet drops or load balancing before `sk_buff` memory allocation. AF_XDP sockets pass raw frames directly to userspace for zero-copy high-performance networking."
+                }
+              ]
+            },
+            {
+              "id": "net-ch10-sec05",
+              "sectionNumber": "10.5",
+              "title": "Essential Networking Sysctls Reference",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch10-007",
+                  "blockType": "production_checklist",
+                  "title": "Production Linux Kernel Sysctl Tuning Table",
+                  "content": "Key networking sysctls:\n- `net.core.somaxconn = 4096`: Maximum socket accept queue ceiling.\n- `net.ipv4.tcp_rmem = 4096 87380 16777216`: Minimum/default/maximum TCP receive buffer autotuning bytes.\n- `net.ipv4.tcp_wmem = 4096 65536 16777216`: Minimum/default/maximum TCP send buffer autotuning bytes.\n- `net.core.netdev_max_backlog = 10000`: Maximum packets queued on input side when interface receives faster than kernel processes.\n- `net.ipv4.ip_forward = 1`: Enables IP packet routing.\n- `net.ipv4.conf.all.rp_filter = 2`: Loose Reverse Path Filtering (prevents silent packet drops in asymmetric routing).\n- `net.netfilter.nf_conntrack_max = 1048576`: Capacity limit for connection tracking table.\n- `net.ipv4.tcp_congestion_control = bbr`: Sets TCP congestion control algorithm to Google BBR.\n- `net.ipv4.ip_local_port_range = 10240 65535`: Ephemeral outbound port allocation range."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-11",
+          "chapterNumber": 11,
+          "title": "Linux Virtual Networking",
+          "sections": [
+            {
+              "id": "net-ch11-sec01",
+              "sectionNumber": "11.1",
+              "title": "Linux Bridge, Veth Pairs, and Network Namespaces",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch11-001",
+                  "blockType": "mechanism",
+                  "title": "Kernel Virtual Building Blocks",
+                  "content": "Linux virtual networking primitives: (1) Linux Bridge (`br0`): software Layer 2 switch maintaining a MAC Forwarding Database (FDB), (2) Virtual Ethernet (`veth`): virtual patch cables created in pairs where packets entering one end instantly exit the peer end, (3) Network Namespace (`netns`): fully isolated kernel network stack (interfaces, routes, firewall rules, socket tables) providing the foundation for container network isolation."
+                },
+                {
+                  "id": "net-blk-ch11-002",
+                  "blockType": "code_example",
+                  "title": "Building Virtual Networks in Software",
+                  "codeLanguage": "bash",
+                  "content": "# Create Linux Bridge and attach physical port\nip link add br0 type bridge && ip link set br0 up\nip link set eth1 master br0\n\n# Create veth pair and attach one end to container namespace\nip link add veth0 type veth peer name veth1\nip netns add container1\nip link set veth1 netns container1"
+                }
+              ]
+            },
+            {
+              "id": "net-ch11-sec02",
+              "sectionNumber": "11.2",
+              "title": "VLAN Subinterfaces, Linux Bonding, and VXLAN Interfaces",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch11-003",
+                  "blockType": "code_example",
+                  "title": "VLAN Subinterfaces, LACP Bonding, and Software VXLAN",
+                  "codeLanguage": "bash",
+                  "content": "# VLAN 802.1Q subinterface creation\nip link add link eth0 name eth0.30 type vlan id 30\nip addr add 10.30.0.5/24 dev eth0.30\n\n# LACP Link Bonding\nip link add bond0 type bond mode 802.3ad miimon 100 lacp_rate fast\nip link set eth0 master bond0 && ip link set eth1 master bond0\n\n# Software VXLAN VTEP creation\nip link add vxlan100 type vxlan id 100 dstport 4789 local 10.0.0.5 dev eth0"
+                }
+              ]
+            },
+            {
+              "id": "net-ch11-sec03",
+              "sectionNumber": "11.3",
+              "title": "Container and Kubernetes Networking Plumbing",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch11-004",
+                  "blockType": "mechanism",
+                  "title": "Container & Kubernetes CNI Dataplane Architecture",
+                  "content": "Standard container networking: container netns connects via a `veth` pair to host bridge `docker0`, with SNAT/Masquerade routing traffic out the physical uplink and DNAT handling published ports. Kubernetes CNIs allocate distinct per-node Pod CIDRs, routing inter-pod traffic natively via BGP (Calico) or VXLAN overlays (Flannel, Cilium). Kubernetes Services implement L4 load balancing via iptables/IPVS DNAT rules or eBPF maps."
+                }
+              ]
+            },
+            {
+              "id": "net-ch11-sec04",
+              "sectionNumber": "11.4",
+              "title": "Tun/Tap, MACVLAN, IPVLAN, and Open vSwitch",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch11-005",
+                  "blockType": "explanation",
+                  "title": "Advanced Virtual Interfaces: tun/tap, MACVLAN, IPVLAN, and OVS",
+                  "content": "tun/tap devices expose L3/L2 interfaces to userspace processes (powering VPN daemons like WireGuard and OpenVPN, and QEMU hypervisor NICs). MACVLAN assigns distinct MAC addresses to virtual interfaces on a physical link, binding containers directly to the physical LAN. IPVLAN shares the host MAC address but assigns unique IPs. Open vSwitch (OVS) replaces the standard kernel bridge when OpenFlow programmability is required."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-12",
+          "chapterNumber": 12,
+          "title": "The Linux Networking Utility Belt",
+          "sections": [
+            {
+              "id": "net-ch12-sec01",
+              "sectionNumber": "12.1",
+              "title": "Interface and Link Inspection Commands (ip, ethtool)",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch12-001",
+                  "blockType": "code_example",
+                  "title": "Interface & Physical Link Diagnostics",
+                  "codeLanguage": "bash",
+                  "content": "ip -br addr                         # Brief overview: interface name, operational state, IP addresses\nip -s link show eth0                # Interface byte counters, error drops, overruns\nethtool eth0                        # Check link speed, duplex, auto-negotiation status\nethtool -S eth0 | grep -iE 'drop|err|miss|fifo' # Hardware-level NIC error counters\nethtool -k eth0                     # View hardware offloads (TSO, GRO, checksum)\nethtool -G eth0 rx 4096             # Increase RX ring buffer size to 4096\nethtool -p eth0                     # Blink physical port LED to identify cable in rack"
+                }
+              ]
+            },
+            {
+              "id": "net-ch12-sec02",
+              "sectionNumber": "12.2",
+              "title": "Routing, Neighbor, and Policy Rules Inspection",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch12-002",
+                  "blockType": "code_example",
+                  "title": "Routing Table, Neighbor, and Rule Inspection",
+                  "codeLanguage": "bash",
+                  "content": "ip route                            # Display main IPv4 routing table\nip route get 8.8.8.8                # Evaluate exact kernel route decision for target IP\nip neigh                            # Inspect L2 ARP / L3 neighbor table state\nip rule                             # List policy routing database rules\nip route show table 100             # Inspect specific policy routing table"
+                }
+              ]
+            },
+            {
+              "id": "net-ch12-sec03",
+              "sectionNumber": "12.3",
+              "title": "Socket and Connection State Inspection (ss)",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch12-003",
+                  "blockType": "code_example",
+                  "title": "Socket State Inspection with ss",
+                  "codeLanguage": "bash",
+                  "content": "ss -tlnp                            # Show active TCP listening sockets with process names\nss -tnp state established '( dport = :443 )' # Filter established TCP connections to port 443\nss -ti                              # Display per-socket TCP metrics (rtt, cwnd, retransmits)\nss -s                               # Socket summary counts grouped by state (TIME_WAIT, CLOSE_WAIT)"
+                }
+              ]
+            },
+            {
+              "id": "net-ch12-sec04",
+              "sectionNumber": "12.4",
+              "title": "Packet Capture and Filter Syntax (tcpdump)",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch12-004",
+                  "blockType": "code_example",
+                  "title": "tcpdump Command Syntax & Filters",
+                  "codeLanguage": "bash",
+                  "content": "tcpdump -i any -nn 'host 10.0.0.5 and port 443' -c 100 # Capture 100 packets for host/port without DNS lookup\ntcpdump -i eth0 -nn 'tcp[tcpflags] & (tcp-syn|tcp-rst) != 0'   # Capture SYN and RST packets\ntcpdump -i any -nn -w /tmp/cap.pcap 'port 4789'                # Capture VXLAN packets to pcap file\ntcpdump -i eth0 -nn 'icmp and icmp[0] == 3'                    # Capture ICMP destination unreachable / frag-needed\ntcpdump -i eth0 -e -nn                                         # Include L2 MAC headers and 802.1Q VLAN tags"
+                }
+              ]
+            },
+            {
+              "id": "net-ch12-sec05",
+              "sectionNumber": "12.5",
+              "title": "Path, Connectivity, and Performance Diagnostics",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch12-005",
+                  "blockType": "code_example",
+                  "title": "Probing, Path Tracing, and Throughput Tools",
+                  "codeLanguage": "bash",
+                  "content": "ping -M do -s 1472 10.0.0.1         # PMTU test: 1472 payload + 28 headers = 1500 byte packet probe\nmtr -rwzbc 50 app.corp.example.com  # Combined traceroute + per-hop loss and latency report\ntracepath app.corp.example.com      # Path MTU discovery traceroute without root\nnc -zv 10.0.0.5 443                 # Probe TCP port open status\ncurl -v --resolve app.corp:443:10.0.0.9 https://app.corp/ # Direct HTTP request to specific backend IP\niperf3 -s                           # Start iperf3 server mode\niperf3 -c 10.0.0.5 -P 8 -t 30       # Run 30s throughput test with 8 parallel TCP streams"
+                }
+              ]
+            },
+            {
+              "id": "net-ch12-sec06",
+              "sectionNumber": "12.6",
+              "title": "Kernel Counters, Firewall, and Conntrack Inspection",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch12-006",
+                  "blockType": "code_example",
+                  "title": "Kernel Counters & Firewall Inspection",
+                  "codeLanguage": "bash",
+                  "content": "nstat -az | grep -iE 'retrans|overflow|drop' # Kernel SNMP network counters since boot\nconntrack -L | head; conntrack -C  # Inspect connection tracking table and current count\nnft list ruleset                   # Display modern nftables ruleset\niptables -L -v -n --line-numbers   # Inspect legacy iptables rules with packet counters\niptables -t nat -L -v -n           # Inspect NAT table rules and packet hits"
+                }
+              ]
+            },
+            {
+              "id": "net-ch12-sec07",
+              "sectionNumber": "12.7",
+              "title": "Network Configuration Persistence & Auxiliary Tools",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch12-007",
+                  "blockType": "code_example",
+                  "title": "Distro Persistence & Auxiliary Tool Belt",
+                  "codeLanguage": "bash",
+                  "content": "# Distro network configuration owners\nnmcli device status; nmcli con show # NetworkManager (RHEL/CentOS)\nnetplan try                        # Netplan (Ubuntu, with auto-rollback)\nnetworkctl status                  # systemd-networkd\n\n# Auxiliary utility belt\narping -I eth0 10.0.0.1            # Detect L2 duplicates\nlldpctl                            # Query LLDP to identify connected switch name and port\nsocat - TCP:10.0.0.5:443           # Universal socket relay"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-13",
+          "chapterNumber": 13,
+          "title": "Performance Tuning and Troubleshooting Doctrine",
+          "sections": [
+            {
+              "id": "net-ch13-sec01",
+              "sectionNumber": "13.1",
+              "title": "The Layer-by-Layer Diagnostic Methodology",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch13-001",
+                  "blockType": "production_checklist",
+                  "title": "Layer-by-Layer Structured Inspection Walk",
+                  "content": "Always walk layers in order with hard evidence:\n1. Layer 1/2: Verify physical link status, speed/duplex (`ethtool eth0`), drop/error counters (`ip -s link`, `ethtool -S`), VLAN tags, bond state (`/proc/net/bonding/bond0`), and switch port (`lldpctl`).\n2. Layer 3: Verify IP address/mask (`ip addr`), route lookup (`ip route get <IP>`), ARP resolution (`ip neigh`), gateway ping, and `rp_filter` asymmetric drop rules.\n3. Layer 4: Verify listener status (`ss -tlnp`), handshake packets (`tcpdump` for SYN/SYN-ACK/RST), conntrack table capacity (`conntrack -C`), and accept queue overflows.\n4. Layer 7: Verify TLS handshake/SNI (`openssl s_client`), DNS NSS resolution (`getent hosts` vs `dig`), and load balancer health checks."
+                }
+              ]
+            },
+            {
+              "id": "net-ch13-sec02",
+              "sectionNumber": "13.2",
+              "title": "Signature Symptoms and Failure Patterns Matrix",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch13-002",
+                  "blockType": "troubleshooting",
+                  "title": "Signature Symptom to Root Cause Mapping",
+                  "content": "Failure Signatures:\n- Small packets succeed, large transfers hang: MTU / PMTUD black hole (ICMP frag-needed blocked; verify with `ping -M do -s`).\n- Intermittent new connection failures while existing sessions work fine: Conntrack table full, Accept Queue overflow, or Ephemeral port exhaustion.\n- Single host mysteriously slow while adjacent hosts excel: Duplex mismatch, hardware NIC errors, or duplicate IP ARP flapping.\n- WAN throughput slow while LAN fast: Bandwidth-Delay Product (BDP) buffer exhaustion or loss-induced CUBIC backoff (switch to BBR).\n- Connects by IP, fails by hostname: DNS or `/etc/nsswitch.conf` NSS lookup error.\n- Connection drops under heavy load: Driver ring buffer drops or softirq CPU core saturation (`mpstat %si`)."
+                }
+              ]
+            },
+            {
+              "id": "net-ch13-sec03",
+              "sectionNumber": "13.3",
+              "title": "High-Throughput System Tuning & Measurement Workflow",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch13-003",
+                  "blockType": "production_checklist",
+                  "title": "System Tuning Doctrine & Measurement Workflow",
+                  "content": "Execution sequence for high-throughput host optimization:\n1. Measure baseline performance in both directions using `iperf3`.\n2. Increase driver RX/TX ring buffers (`ethtool -G eth0 rx 4096`).\n3. Configure RSS multi-queues and pin IRQ affinities to dedicated CPU cores (`irqbalance` off).\n4. Verify NIC offloads (TSO, GRO, Checksum) are enabled.\n5. Tune kernel socket memory autotuning ceilings (`net.ipv4.tcp_rmem` and `tcp_wmem` max >= BDP).\n6. Enable TCP BBR congestion control (`sysctl net.ipv4.tcp_congestion_control=bbr`).\n7. Enable Jumbo Frames (MTU 9000) end-to-end on storage and replication VLANs.\n8. Re-measure performance with `iperf3` to validate gains; never tune without measurement."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-14",
+          "chapterNumber": 14,
+          "title": "Networking Q&A Bank",
+          "sections": [
+            {
+              "id": "net-ch14-sec01",
+              "sectionNumber": "14.1",
+              "title": "Q1: HTTPS Request Packet Journey from a Datacenter Host",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-001",
+                  "blockType": "troubleshooting",
+                  "title": "Walkthrough: curl https://app.corp.example.com",
+                  "content": "Complete packet journey and diagnostic tool pairing:\n1. Name Resolution: libc reads `/etc/nsswitch.conf`, checks `/etc/hosts`, queries recursive DNS via `/etc/resolv.conf`. Direct tool: `getent hosts` vs `dig`.\n2. Routing Lookup: Kernel evaluates target IP against routing table (`ip route get 10.0.0.5`).\n3. ARP Resolution: Kernel checks neighbor cache (`ip neigh`); if absent, broadcasts ARP request for default gateway MAC.\n4. TCP Handshake: Client sends SYN out interface. ECMP hashes packet across leaf-spine fabric to load balancer VIP. VIP performs DNAT to backend. Tool: `tcpdump -i eth0 'tcp[tcpflags] & tcp-syn != 0'`.\n5. TLS Handshake: Client sends ClientHello with SNI. Server responds with Certificate chain. Client validates chain against local trust store (`/etc/ssl/certs`). Tool: `openssl s_client -connect app.corp.example.com:443`.\n6. HTTP Data & Teardown: Encrypted HTTP request/response exchange followed by TCP FIN teardown or socket reuse."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec02",
+              "sectionNumber": "14.2",
+              "title": "Q2: Upload-Only Hangs and PMTUD Black Hole Diagnosis",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-002",
+                  "blockType": "troubleshooting",
+                  "title": "Upload Hangs & PMTUD Black Hole Remediation",
+                  "content": "Symptom: Small HTTP requests and downloads succeed, but file uploads hang indefinitely. Cause: Path MTU Discovery (PMTUD) black hole. Large packets exceeding an intermediate tunnel MTU have Don't Fragment (DF) set. Intermediate routers drop the packet and generate ICMP Type 3 Code 4 (Fragmentation Needed), but a misconfigured firewall drops this ICMP packet. The sender never learns to reduce segment size, retransmitting full-size segments indefinitely. Diagnostic: Run `ping -M do -s 1472 <IP>` stepping down payload size until packets pass; `tcpdump` reveals unacknowledged retransmissions. Fix: Enable MSS Clamping (`iptables -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu`) or raise underlay network MTU."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec03",
+              "sectionNumber": "14.3",
+              "title": "Q3: Leaf-Spine Fabric eBGP & ECMP Design Choices",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-003",
+                  "blockType": "explanation",
+                  "title": "Why Leaf-Spine Fabrics Prefer eBGP over OSPF",
+                  "content": "Datacenter fabrics prefer eBGP (RFC 7938) over OSPF because: (1) Assigning an AS number per rack leaf and spine eliminates link-state LSA flooding domains, scaling to thousands of nodes, (2) BGP routing policies provide granular control over path selection, (3) BGP is vendor-neutral and simple to debug (`show bgp summary`). Full bisection bandwidth is achieved via Equal-Cost Multi-Path (ECMP), which hashes individual TCP flows across all equal-cost uplinks between leaf and spine switches, preserving per-flow packet ordering without Spanning Tree link blocking."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec04",
+              "sectionNumber": "14.4",
+              "title": "Q4: Connection Refused vs. Connection Timed Out",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-004",
+                  "blockType": "troubleshooting",
+                  "title": "Connection Refused vs. Connection Timed Out",
+                  "content": "Diagnostic distinctions:\n- Connection Refused: The client received an explicit TCP RST packet (or ICMP Destination Unreachable). Indicates the target host is reachable, but no process is listening on the target port, the process bound to 127.0.0.1 instead of 0.0.0.0, or a firewall rule explicitly executed a `REJECT` target. Action: Check `ss -tlnp` on target host.\n- Connection Timed Out: The client received no response (total silence). Indicates packets were dropped in transit by a stateful firewall (`DROP` target), invalid routing/VLAN configuration, a dead destination host, or an asymmetric return path drop. Action: Run `tcpdump` at source and destination to locate drop point."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec05",
+              "sectionNumber": "14.5",
+              "title": "Q5: VIP Failover and Stale ARP Resolution",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-005",
+                  "blockType": "troubleshooting",
+                  "title": "VIP Failover Delay & Gratuitous ARP Mitigation",
+                  "content": "Symptom: A High-Availability VIP shifts to a standby node during failover, but clients cannot connect for several minutes. Cause: Stale ARP tables on adjacent switches and hosts still map the VIP IP address to the old node's MAC address. Remediation: The newly active node MUST emit a Gratuitous ARP (GARP) broadcast immediately upon takeover (keepalived handles this automatically). Switches update their MAC tables and hosts refresh neighbor entries instantly. Additionally, shorten ARP cache timeouts on critical network infrastructure."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec06",
+              "sectionNumber": "14.6",
+              "title": "Q6: Conntrack Behavior & Pitfalls in Kubernetes / NAT Nodes",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-006",
+                  "blockType": "troubleshooting",
+                  "title": "Kubernetes NAT Conntrack Pitfalls & Fixes",
+                  "content": "Conntrack records 5-tuple mappings for NATed connections on Kubernetes nodes. Two critical pitfalls:\n1. Conntrack Table Full: Connection spikes exhaust `nf_conntrack_max`. Kernel drops new incoming SYN packets (NEW) while established flows continue (`dmesg` logs 'nf_conntrack: table full'). Fix: Increase `sysctl net.netfilter.nf_conntrack_max`, reduce idle timeouts, or apply `NOTRACK` rules to trusted high-volume flows.\n2. Conntrack Idle Timeout Drops: Quiet database or gRPC sessions idle past conntrack entry timeouts and are silently dropped by the firewall. Fix: Configure application TCP keepalives to send probes at intervals shorter than firewall conntrack timeouts."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec07",
+              "sectionNumber": "14.7",
+              "title": "Q7: iperf3 Baseline vs. Application Throughput Bottlenecks",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-007",
+                  "blockType": "troubleshooting",
+                  "title": "iperf3 9.4 Gbps vs. Application 800 Mbps Discrepancy",
+                  "content": "Why multi-stream `iperf3` reaches line rate (9.4 Gbps) while an application achieves only 800 Mbps:\n1. Single-Stream BDP Limit: The application uses a single TCP stream restricted by `cwnd` and BDP limits (`ss -ti` reveals window ceilings).\n2. Application Layer Bottlenecks: CPU-bound serialization, synchronous disk I/O, TLS encryption overhead, or small socket writes (Nagle's algorithm interaction).\n3. Socket Zero-Window: Receiving application fails to drain socket buffers fast enough, advertising Zero-Window backpressure.\n4. Packet Loss Backoff: Minimal network loss triggers severe CUBIC congestion window backoff on a single application stream.\n5. Path Differences: Application traffic traverses proxies, firewalls, or overlays that `iperf3` testing bypassed."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec08",
+              "sectionNumber": "14.8",
+              "title": "Q8: Architectural Design of a 10-Rack Datacenter Network",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-008",
+                  "blockType": "architecture",
+                  "title": "10-Rack Datacenter Production Design Blueprint",
+                  "content": "Architecture Specification:\n- Fabric Topology: Leaf-Spine Clos topology with 2 ToR leaf switches per rack (MLAG pair) and 2\u20134 spine switches. /31 IP point-to-point links between leaves and spines. ECMP flow hashing across all uplinks.\n- Routing Control Plane: eBGP fabric (RFC 7938) with distinct AS numbers per rack. L3 routed to the leaf with Anycast Gateways.\n- Overlay: VXLAN with BGP EVPN control plane for L2 multi-tenancy where required.\n- Physical Segmentation: Dedicated VLANs/VRFs for Production Data, Storage (Jumbo Frames MTU 9000), Backup, and Out-of-Band Management (IPMI/iDRAC on isolated physical switches).\n- Core Services: Redundant DHCP servers with `ip helper-address` relays on every leaf gateway. Pair of internal DNS resolvers, NTP stratum servers, and NetBox IPAM as single source of truth.\n- Security & Automation: Default-deny east-west firewalls, Ansible/vendor API configuration management, streaming telemetry/sFlow monitoring, and mandatory failure injection testing (pulling spine, ToR, or DHCP node) prior to go-live."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec09",
+              "sectionNumber": "14.9",
+              "title": "Q9: Exact tcpdump Capture Points and Practical Consequences",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-009",
+                  "blockType": "mechanism",
+                  "title": "tcpdump Kernel Tap Points & Capture Consequences",
+                  "content": "Kernel packet tap mechanics: On RX (ingress), `tcpdump` hooks immediately after the NIC driver reads the packet\u2014BEFORE netfilter/iptables rules or `rp_filter` execution. On TX (egress), `tcpdump` hooks after netfilter processing\u2014POST-firewall. Operational consequences:\n1. If `tcpdump` shows an incoming SYN packet on ingress but the application never receives it, the packet was dropped by local firewall rules (`iptables`/`nftables`) or `rp_filter` asymmetric route checks.\n2. Hardware offloads (GRO/TSO) cause `tcpdump` to display synthetic 64 KB 'packets' on captures; these are kernel-coalesced segments, not actual wire-level frames.\n3. Capturing on overlay bridge interfaces displays both inner unencapsulated frames and outer VXLAN UDP packets."
+                }
+              ]
+            },
+            {
+              "id": "net-ch14-sec10",
+              "sectionNumber": "14.10",
+              "title": "Q10: Fabric-Wide TCP Retransmits After Storage Traffic Introduction",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch14-010",
+                  "blockType": "troubleshooting",
+                  "title": "Storage Incast Microburst Congestion & Retransmit Spikes",
+                  "content": "Symptom: Fabric-wide TCP retransmits spike immediately after introducing storage traffic. Cause: Storage Incast Microburst Congestion. Storage traffic patterns involve multiple storage nodes bursting high-throughput responses simultaneously to a single requesting server. Microbursts instantly overflow shallow switch port buffer queues, dropping tail packets and triggering TCP retransmission timeouts. Verification: Check switch port drop counters (`ethtool -S`) correlated with storage I/O windows. Remediation: (1) Isolate storage traffic onto a dedicated VLAN with Class-Based Flow Control / QoS, (2) Enable Explicit Congestion Notification (ECN) combined with DCTCP or BBR, (3) Deploy switches with deeper buffer queues on storage ports, (4) Implement Jumbo Frames to reduce packet counts."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-15",
+          "chapterNumber": 15,
+          "title": "Rapid-Fire Networking Knowledge",
+          "sections": [
+            {
+              "id": "net-ch15-sec01",
+              "sectionNumber": "15.1",
+              "title": "Rapid-Fire Core Network & Layer 2/3 Rules",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch15-001",
+                  "blockType": "explanation",
+                  "title": "Layer 2 and Layer 3 Invariants",
+                  "content": "Essential Rapid-Fire Facts:\n- MAC addresses change hop-by-hop; IP addresses remain end-to-end invariant (until NAT).\n- Routers decrement IP TTL by 1 at every hop; L2 switches do not touch TTL.\n- Broadcast domain = VLAN = IP Subnet (standard trio design).\n- 802.1Q header tag is 4 bytes; valid VLAN IDs range from 1 to 4094; Native VLAN is untagged on trunk ports.\n- Standard MTU is 1500 bytes (yielding 1460 IPv4 MSS); VXLAN adds ~50 bytes encap overhead; PPPoE steals 8 bytes; ICMP Type 3 Code 4 signals Frag Needed.\n- RFC 3021 /31 prefixes allocate point-to-point router links (2 usable IPs); /32 indicates host routes; Longest Prefix Match always wins.\n- APIPA address 169.254.x.x indicates DHCP lease failure (or cloud metadata service)."
+                }
+              ]
+            },
+            {
+              "id": "net-ch15-sec02",
+              "sectionNumber": "15.2",
+              "title": "Rapid-Fire Transport, Ports, Services & Protocol Rules",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch15-002",
+                  "blockType": "explanation",
+                  "title": "Transport, Well-Known Ports, and Routing Facts",
+                  "content": "Essential Protocol Facts:\n- TCP 3-way handshake: SYN -> SYN-ACK -> ACK. TIME_WAIT (~60s) is the active closer's burden; accumulating CLOSE_WAIT is an application file descriptor leak bug.\n- Ephemeral client ports default to 32768\u201360999; 5-tuple flow identity allows ~28k concurrent connections per client IP to a target IP:port.\n- Core UDP Ports: 53 DNS (TCP 53 for zone transfers/large responses), 67/68 DHCP, 123 NTP, 4789 VXLAN, 51820 WireGuard, 3389 RDP.\n- Core TCP Ports: 22 SSH, 80 HTTP, 443 HTTPS, 445 SMB.\n- `dig` queries DNS servers directly bypassing NSS; `getent hosts` uses `/etc/nsswitch.conf` NSS lookup (they can legitimately disagree).\n- OSPF cost is derived from bandwidth (100M / bandwidth); Area 0 is the mandatory backbone area.\n- BGP prefers administrative policy attributes over raw distance; eBGP is the fabric routing standard (RFC 7938).\n- ECMP performs per-flow hashing (not per-packet), ensuring in-order packet delivery."
+                }
+              ]
+            },
+            {
+              "id": "net-ch15-sec03",
+              "sectionNumber": "15.3",
+              "title": "Rapid-Fire Linux Kernel, Datacenter & Diagnostic Rules",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch15-003",
+                  "blockType": "explanation",
+                  "title": "Linux Kernel & Operational Diagnostic Facts",
+                  "content": "Essential Diagnostic Facts:\n- Gratuitous ARP (GARP) broadcasts IP-to-MAC changes for instant VIP failover; VRRP virtual MACs begin with 00:00:5e:00:01:xx.\n- Conntrack table full drops NEW connection attempts while ESTABLISHED connections continue.\n- `rp_filter` silently drops asymmetric return traffic\u2014the first suspect on multi-homed hosts.\n- `ethtool -p eth0` blinks the physical switch port LED; `lldpctl` displays the connected switch name and port number.\n- `tcpdump` ingress capture executes PRE-iptables; GRO offload creates synthetic 64 KB packets in captures.\n- Bandwidth-Delay Product (BDP = Bandwidth x RTT) sets required in-flight bytes; buffer ceilings below BDP cap throughput mathematically.\n- TLS SNI hostname is transmitted in cleartext; missing intermediate CA cert manifests as 'works in browser, fails in CLI/curl'.\n- Time clock skew breaks TLS certificate validation and Kerberos auth before causing application-level errors."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "net-ch-16",
+          "chapterNumber": 16,
+          "title": "Closing and Operational Mental Model",
+          "sections": [
+            {
+              "id": "net-ch16-sec01",
+              "sectionNumber": "16.1",
+              "title": "The Three Fluencies: Protocol, Implementation, and Operational Truth",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch16-001",
+                  "blockType": "explanation",
+                  "title": "The Three Fluencies of Production Engineering",
+                  "content": "Mastery of production networking requires three fluencies stacked together:\n1. Protocol Truth: Understanding RFC specifications and theoretical packet state transitions.\n2. Implementation Truth: Understanding how the Linux kernel data path and switch ASICs actually process frames\u2014queues, ring buffers, tables, offloads, and timeouts.\n3. Operational Truth: Knowing precisely which kernel counter, sysctl, or `tcpdump` flag proves reality during a live incident.\nEvery major production outage represents a disagreement between two of these layers."
+                }
+              ]
+            },
+            {
+              "id": "net-ch16-sec02",
+              "sectionNumber": "16.2",
+              "title": "Practical Evidence Execution Chain",
+              "sourceDocument": "Networking Deep Dive Booklet",
+              "blocks": [
+                {
+                  "id": "net-blk-ch16-002",
+                  "blockType": "production_checklist",
+                  "title": "Mandatory 5-Step Incident Diagnostic Chain",
+                  "content": "When troubleshooting any network incident, execute this 5-step diagnostic chain in strict order:\n1. `ip route get <IP>` -> Verify exact route match, egress interface, and source IP.\n2. `ip neigh` -> Verify Layer 2 MAC resolution and neighbor cache state (check for FAILED entries).\n3. `tcpdump -i any -nn 'host <IP>'` -> Verify ground-truth packet arrival, egress, and TCP flag transitions.\n4. `ss -ti` -> Inspect internal socket state (rtt, cwnd, retransmits, unread queue bytes).\n5. `ethtool -S <dev>` -> Inspect hardware-level NIC error counters (`rx_dropped`, `rx_missed`, `fifo_errors`)."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

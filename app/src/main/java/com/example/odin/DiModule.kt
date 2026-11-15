@@ -5,7 +5,7 @@ import com.example.odin.core.ai.AiRouter
 import com.example.odin.core.ai.GeminiProvider
 import com.example.odin.core.ai.OpenAiCompatProvider
 import com.example.odin.core.datastore.SettingsStore
-import com.example.odin.core.tts.TtsEngine
+import com.example.odin.tts.TtsEngine
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

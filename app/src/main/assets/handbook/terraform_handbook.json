@@ -3,7 +3,7 @@
   "stackId": "terraform",
   "title": "Terraform Production Engineering Handbook",
   "subtitle": "Setups, Architectures & Best Practices on AWS",
-  "version": "2026.2.0",
+  "version": "2026.2.1",
   "description": "Source-faithful, production-grade reference covering Mental Model, Stack Architecture, State Surgery, Module Craft, Language Patterns, Worked Network & OIDC Setups, Multi-Account, Secrets, Testing, and Field Wisdom from Terraform-Production-Booklet.pdf.",
   "parts": [
     {

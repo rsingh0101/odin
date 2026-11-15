@@ -2,20 +2,20 @@
   "id": "linux-handbook",
   "stackId": "linux",
   "title": "Linux Core Architecture & Systems Engineering Handbook",
-  "subtitle": "Kernel Internals, Process Tree, Virtual Memory, Storage, Disk Engineering & Command Reference",
-  "version": "2026.1.0",
-  "description": "Comprehensive Linux systems engineering reference covering Kernel Architecture, System Calls, VFS, Ext4/XFS File Systems, Block I/O, Scheduler, Namespaces, cgroups v2, Network Stack, Memory Management (page cache, anonymous memory, swapping, OOM killer), and Command Reference.",
+  "subtitle": "Kernel Architecture, Task Scheduling, Virtual Memory, Storage, Networking, Security & Command Reference",
+  "version": "2026.11.3",
+  "description": "Comprehensive Linux systems engineering reference covering Kernel Architecture & Syscalls, Boot Chain & Modules, Task Execution & CFS Scheduler, Namespaces & Cgroups v2, Virtual Memory & Buddy/Slab Allocators, Page Cache & Swap, VFS & Storage Schedulers, Mounts & OverlayFS, Network Stack & Netfilter, Container CNI & eBPF, Security Capabilities & Seccomp, Cross-Platform Command Matrix, and 25-Domain Systems Glossary.",
   "parts": [
     {
       "id": "linux-part-1",
       "partNumber": 1,
-      "title": "Kernel Architecture & Process Subsystem",
-      "subtitle": "System Calls, Process Execution, Signals, CFS Scheduler & Namespaces",
+      "title": "Kernel Architecture & Boot Subsystem",
+      "subtitle": "Monolithic Kernel, System Calls, Boot Chain & Loadable Modules",
       "chapters": [
         {
           "id": "linux-ch-1-kernel",
           "chapterNumber": "Chapter 1",
-          "title": "Kernel Mode & System Call Mechanics",
+          "title": "Kernel Mode & Boot Architecture",
           "sections": [
             {
               "id": "linux-sec-1-1-syscalls",
@@ -27,15 +27,59 @@
                 {
                   "id": "linux-blk-1-1-exp",
                   "blockType": "explanation",
-                  "title": "CPU Ring 0 vs Ring 3 Privilege Levels",
-                  "content": "Linux runs user applications in CPU Ring 3 (unprivileged) and the kernel in Ring 0 (privileged). System calls (sysenter / syscall instructions) transition CPU execution mode safely from Ring 3 to Ring 0 via the kernel vector table, validating user pointers before accessing hardware."
+                  "title": "CPU Ring 0 vs Ring 3 Privilege Levels & vDSO",
+                  "content": "Linux runs user applications in CPU Ring 3 (unprivileged) and the kernel in Ring 0 (privileged). System calls (`syscall` / `sysenter`) transition execution mode from Ring 3 to Ring 0 via the kernel vector table, saving registers and validating user pointers. The vDSO (virtual Dynamic Shared Object) maps kernel memory into user space to execute hot read-only calls (`clock_gettime`, `getcpu`) directly in user space without triggering syscall overhead."
                 },
                 {
                   "id": "linux-blk-1-1-cmd",
                   "blockType": "code_example",
-                  "title": "Strace System Call Inspection",
+                  "title": "Strace & vDSO Verification Commands",
                   "codeLanguage": "bash",
-                  "content": "strace -c -p <PID>                  # System call frequency & latency summary\nstrace -e trace=openat,read,write ls   # Filter specific file system calls"
+                  "content": "strace -c -p <PID>                  # System call frequency & latency summary\nstrace -f date 2>&1 | grep clock_gettime  # Verify absence of syscall (vDSO proof)\ncat /proc/self/maps | grep vdso     # Inspect vDSO memory mapping"
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-1-2-boot",
+              "sectionNumber": "1.2",
+              "title": "Boot Sequence: Firmware, GRUB, Initramfs to systemd",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "linux-blk-1-2-exp",
+                  "blockType": "explanation",
+                  "title": "The Boot Chain Architecture",
+                  "content": "1. UEFI Firmware initializes hardware, checks Secure Boot signatures, and executes GRUB from the EFI System Partition.\n2. GRUB loads `vmlinuz` (compressed kernel) and `initramfs` (cpio archive) into RAM and passes kernel parameters (`/proc/cmdline`).\n3. Kernel decompressor initializes early allocators (`memblock`) and spawns PID 1 (userspace init) and PID 2 (`kthreadd`).\n4. `initramfs` loads storage/network drivers, mounts the real root filesystem, and calls `switch_root`.\n5. `systemd` (PID 1) executes topological sort over unit dependency graphs (`Wants`/`After`) and activates services."
+                },
+                {
+                  "id": "linux-blk-1-2-cmd",
+                  "blockType": "code_example",
+                  "title": "Boot Diagnostics & Initialization Inspection",
+                  "codeLanguage": "bash",
+                  "content": "systemd-analyze critical-chain      # Analyze boot bottleneck dependency path\njournalctl -b -k | head -50          # Kernel init log sequence\ncat /proc/cmdline                    # Inspect GRUB boot parameters"
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-1-3-modules",
+              "sectionNumber": "1.3",
+              "title": "Kernel Modules & udev Hardware Discovery",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 2,
+              "blocks": [
+                {
+                  "id": "linux-blk-1-3-exp",
+                  "blockType": "explanation",
+                  "title": "Loadable Kernel Modules (.ko) & Security Risks",
+                  "content": "Kernel modules are relocatable ELF objects loaded dynamically into Ring 0 via `finit_module(2)`. `insmod` loads single files; `modprobe` resolves dependency graphs via `modules.dep`. Hardware discovery triggers `udev` modalias events. In container environments, kernel modules are host-global: `CAP_SYS_MODULE` allows node takeover."
+                },
+                {
+                  "id": "linux-blk-1-3-cmd",
+                  "blockType": "code_example",
+                  "title": "Module Management Commands",
+                  "codeLanguage": "bash",
+                  "content": "lsmod                                # List active kernel modules and refcounts\nsudo modprobe overlay                # Load overlay filesystem module with dependencies\nls -l /sys/module/overlay/parameters # Inspect module runtime parameters"
                 }
               ]
             }
@@ -46,26 +90,482 @@
     {
       "id": "linux-part-2",
       "partNumber": 2,
-      "title": "Memory Subsystem & Storage Engineering",
-      "subtitle": "Virtual Memory, Page Cache, Swap, Ext4/XFS & Disk I/O Performance",
+      "title": "Process Subsystem, Scheduler & Container Isolation",
+      "subtitle": "Tasks, Clone, Signals, CFS Scheduler, Namespaces & cgroups v2",
       "chapters": [
         {
-          "id": "linux-ch-2-memory",
+          "id": "linux-ch-2-processes",
           "chapterNumber": "Chapter 2",
-          "title": "Virtual Memory & Page Cache",
+          "title": "Process Execution & Isolation Mechanics",
           "sections": [
             {
-              "id": "linux-sec-2-1-pagecache",
+              "id": "linux-sec-2-1-tasks",
               "sectionNumber": "2.1",
+              "title": "Task Structure, Process States & Reparenting",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "linux-blk-2-1-exp",
+                  "blockType": "explanation",
+                  "title": "task_struct & Process State Machine",
+                  "content": "Every process and thread is represented in the kernel by a `task_struct`. States: `R` (Running/Runnable), `S` (Interruptible Sleep), `D` (Uninterruptible Sleep - I/O/Lock wait), `Z` (Zombie - terminated awaiting parent waitpid), `T` (Stopped). Orphans are reparented to PID 1 or subreapers."
+                },
+                {
+                  "id": "linux-blk-2-1-cmd",
+                  "blockType": "code_example",
+                  "title": "Process State Inspection",
+                  "codeLanguage": "bash",
+                  "content": "ps aux --sort=-%cpu                 # Top CPU consuming processes\ncat /proc/<PID>/status | grep State # Detailed task state\ncat /proc/<PID>/wchan               # Inspect kernel function where D-state is blocked"
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-2-2-clone",
+              "sectionNumber": "2.2",
+              "title": "Thread Execution & clone(2) Mechanics",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "linux-blk-2-2-exp",
+                  "blockType": "explanation",
+                  "title": "1:1 Task Threading & clone(2) Flags",
+                  "content": "Linux treats threads as ordinary `task_struct` objects created via `clone(2)`. Passing `CLONE_VM`, `CLONE_FS`, `CLONE_FILES`, and `CLONE_SIGHAND` shares virtual memory and file descriptors, creating a POSIX thread. `execve` replaces task memory space with a new binary image."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-2-3-signals",
+              "sectionNumber": "2.3",
+              "title": "Signal Dispatch Mechanics & Termination Rules",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "linux-blk-2-3-exp",
+                  "blockType": "explanation",
+                  "title": "SIGTERM vs SIGKILL & Signal Handlers",
+                  "content": "Signals are asynchronous kernel notifications. `SIGTERM` (15) allows graceful cleanup. `SIGKILL` (9) and `SIGSTOP` (19) cannot be caught or ignored, immediately ending execution without resource cleanup."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-2-4-cfs",
+              "sectionNumber": "2.4",
+              "title": "Completely Fair Scheduler (CFS) Mechanics",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "linux-blk-2-4-exp",
+                  "blockType": "explanation",
+                  "title": "vruntime & Red-Black Tree Scheduling",
+                  "content": "CFS tracks CPU time via virtual runtime (`vruntime`) scaled by task nice values. Tasks with the lowest `vruntime` are picked next from a red-black tree. Latency target (`sched_latency_ns`) and min granularity (`sched_min_granularity_ns`) prevent context switch churn."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-2-5-namespaces",
+              "sectionNumber": "2.5",
+              "title": "Kernel Namespaces Isolation Primitives",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "linux-blk-2-5-exp",
+                  "blockType": "explanation",
+                  "title": "nsproxy & 8 Namespace Types",
+                  "content": "Namespaces restrict what a task can see. Kernel `nsproxy` links 8 namespace types: Mount (`mnt`), PID (`pid`), Network (`net`), IPC (`ipc`), UTS (`uts`), User (`user`), Cgroup (`cgroup`), and Time (`time`). `unshare(2)` creates new namespaces; `setns(2)` joins existing ones."
+                },
+                {
+                  "id": "linux-blk-2-5-cmd",
+                  "blockType": "code_example",
+                  "title": "Namespace Debugging Commands",
+                  "codeLanguage": "bash",
+                  "content": "lsns -t net                         # List all active network namespaces\nnsenter -t <PID> -n ip addr         # Execute ip addr inside container network namespace"
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-2-6-cgroups",
+              "sectionNumber": "2.6",
+              "title": "Control Groups (cgroups v2) & Kubernetes Resource Limits",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "linux-blk-2-6-exp",
+                  "blockType": "explanation",
+                  "title": "cgroups v2 Single Unified Hierarchy",
+                  "content": "cgroups cap resource consumption (CPU, Memory, I/O). cgroups v2 enforces a single unified hierarchy. Kubernetes requests map to `cpu.weight` and `memory.min`; limits map to `cpu.max` and `memory.max`."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux-part-3",
+      "partNumber": 3,
+      "title": "Memory Subsystem & Storage Performance",
+      "subtitle": "Virtual Memory, Page Cache, Swap, Ext4/XFS & Disk I/O",
+      "chapters": [
+        {
+          "id": "linux-ch-3-memory",
+          "chapterNumber": "Chapter 3",
+          "title": "Virtual Memory & Storage Engineering",
+          "sections": [
+            {
+              "id": "linux-sec-3-1-virtmem",
+              "sectionNumber": "3.1",
+              "title": "Virtual Memory, Page Tables & Page Faults",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "linux-blk-3-1-exp",
+                  "blockType": "explanation",
+                  "title": "MMU Page Table Walk & Minor/Major Faults",
+                  "content": "Virtual memory maps virtual addresses to physical pages via 4-level/5-level page tables cached in TLB. Minor page faults allocate RAM frames; major page faults fetch missing data from disk block storage."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-3-2-buddy-slab",
+              "sectionNumber": "3.2",
+              "title": "Physical Memory: Buddy Allocator & SLAB/SLUB",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "linux-blk-3-2-exp",
+                  "blockType": "explanation",
+                  "title": "Page Frame Allocator & Kernel Object Caches",
+                  "content": "Buddy Allocator manages physical page frames in power-of-two orders. SLAB/SLUB allocators partition page frames into small object caches (`kmem_cache`) for kernel structs (`task_struct`, `dentry`, `inode`)."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-2-1-pagecache",
+              "sectionNumber": "3.3",
               "title": "Page Cache, Dirty Pages & Flush Daemon (wb_work)",
               "sourceDocument": "Linux Disk Engineering Booklet",
               "sourcePage": 5,
               "blocks": [
                 {
-                  "id": "linux-blk-2-1-mech",
+                  "id": "linux-blk-3-3-mech",
                   "blockType": "mechanism",
                   "title": "Dirty Page Writeback Mechanics",
                   "content": "Writes to disk files modify pages in RAM (Page Cache) marked as 'dirty'. Kernel background worker threads (flusher threads) asynchronously sync dirty pages to block storage based on /proc/sys/vm/dirty_background_ratio and dirty_ratio thresholds."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-3-4-swap",
+              "sectionNumber": "3.4",
+              "title": "Anonymous Memory, Swapping & Page Reclaim",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "linux-blk-3-4-exp",
+                  "blockType": "explanation",
+                  "title": "Swappiness & LRU List Reclaim",
+                  "content": "Page reclaim moves inactive pages to swap storage. `vm.swappiness` controls the ratio of anonymous page swapping vs file page eviction."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-3-5-oom",
+              "sectionNumber": "3.5",
+              "title": "Memory Pressure (PSI) & OOM Killer Heuristics",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "linux-blk-3-5-exp",
+                  "blockType": "explanation",
+                  "title": "PSI & OOM Score Calculation",
+                  "content": "Pressure Stall Information (PSI `/proc/pressure/memory`) tracks memory stall percentages. When RAM is exhausted, the OOM Killer selects tasks with highest `oom_score` (adjusted by `oom_score_adj`) for `SIGKILL`."
+                },
+                {
+                  "id": "linux-blk-3-5-cmd",
+                  "blockType": "code_example",
+                  "title": "OOM Log Triage Commands",
+                  "codeLanguage": "bash",
+                  "content": "dmesg -T | grep -i 'killed process' # Inspect kernel OOM termination events\ncat /proc/pressure/memory            # Inspect current memory pressure stalls"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux-part-4",
+      "partNumber": 4,
+      "title": "VFS, Filesystems & Container Storage",
+      "subtitle": "VFS, Ext4/XFS, Block I/O Schedulers & OverlayFS",
+      "chapters": [
+        {
+          "id": "linux-ch-4-storage",
+          "chapterNumber": "Chapter 4",
+          "title": "Storage Layer & Filesystem Mechanics",
+          "sections": [
+            {
+              "id": "linux-sec-4-1-vfs",
+              "sectionNumber": "4.1",
+              "title": "Virtual Filesystem (VFS) Architecture",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "linux-blk-4-1-exp",
+                  "blockType": "explanation",
+                  "title": "VFS Objects: Dentry, Inode & File Tables",
+                  "content": "VFS provides a unified interface over concrete filesystems. Core objects: `dentry` (directory entry name cache), `inode` (filesystem metadata & block pointers), `file` (open file descriptor state)."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-4-2-filesystems",
+              "sectionNumber": "4.2",
+              "title": "Ext4 & XFS Storage Engineering",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "linux-blk-4-2-exp",
+                  "blockType": "explanation",
+                  "title": "Ext4 Extents & Journaling Modes",
+                  "content": "Ext4 organizes storage into block groups using extent trees. Journaling modes: `journal` (data + metadata), `ordered` (default: write data before metadata journal commit), `writeback`."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-4-3-blockio",
+              "sectionNumber": "4.3",
+              "title": "Block I/O Layer & Storage Schedulers",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "linux-blk-4-3-exp",
+                  "blockType": "explanation",
+                  "title": "bio Structures & Multi-Queue Block Layer",
+                  "content": "I/O requests are packaged in `bio` structures. Multi-queue (`blk-mq`) maps CPU submission queues to hardware dispatch queues. Schedulers: `none` (NVMe), `mq-deadline`, `bfq`."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-4-4-overlayfs",
+              "sectionNumber": "4.4",
+              "title": "Mounts, pivot_root & Container OverlayFS",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "linux-blk-4-4-exp",
+                  "blockType": "explanation",
+                  "title": "OverlayFS Composition & pivot_root",
+                  "content": "OverlayFS combines read-only `lowerdir` image layers with a writable `upperdir` layer into a `merged` view using Copy-on-Write (CoW). `pivot_root` swaps the container root filesystem cleanly."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux-part-5",
+      "partNumber": 5,
+      "title": "Network Stack & Container CNI",
+      "subtitle": "sk_buff, Netfilter, iptables, nftables, veth & eBPF",
+      "chapters": [
+        {
+          "id": "linux-ch-5-network",
+          "chapterNumber": "Chapter 5",
+          "title": "Kernel Networking & Packet Traversal",
+          "sections": [
+            {
+              "id": "linux-sec-5-1-netstack",
+              "sectionNumber": "5.1",
+              "title": "Kernel Network Architecture & sk_buff Traversal",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "linux-blk-5-1-exp",
+                  "blockType": "explanation",
+                  "title": "sk_buff Structure & NAPI Polling",
+                  "content": "Packets traverse the network stack inside `sk_buff` socket buffers. NAPI combines interrupt handling with polling under high load to prevent interrupt storms."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-5-2-netfilter",
+              "sectionNumber": "5.2",
+              "title": "Netfilter, Connection Tracking & nftables",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "linux-blk-5-2-exp",
+                  "blockType": "explanation",
+                  "title": "Netfilter Hooks & Conntrack",
+                  "content": "Netfilter exposes 5 packet hooks (PREROUTING, INPUT, FORWARD, OUTPUT, POSTROUTING). `conntrack` tracks TCP/UDP session states. `nftables` replaces iptables with a fast bytecode evaluation engine."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-5-3-podnet",
+              "sectionNumber": "5.3",
+              "title": "Pod Networking: veth, Bridges & Cilium eBPF",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "linux-blk-5-3-exp",
+                  "blockType": "explanation",
+                  "title": "veth Pairs & eBPF Datapath",
+                  "content": "Containers communicate via `veth` virtual ethernet pairs connected to host network namespaces or bridges. Advanced CNIs (Cilium) bypass netfilter using eBPF programs attached to XDP and tc hooks."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux-part-6",
+      "partNumber": 6,
+      "title": "Security, Isolation & Observability",
+      "subtitle": "Capabilities, Seccomp, eBPF Tracing & Kernel Diagnostics",
+      "chapters": [
+        {
+          "id": "linux-ch-6-observability",
+          "chapterNumber": "Chapter 6",
+          "title": "Kernel Security & Observability",
+          "sections": [
+            {
+              "id": "linux-sec-6-1-capabilities",
+              "sectionNumber": "6.1",
+              "title": "POSIX Capabilities Mechanics (~40 bits)",
+              "sourceDocument": "Linux Internals Definitions Glossary",
+              "sourcePage": 11,
+              "blocks": [
+                {
+                  "id": "linux-blk-6-1-exp",
+                  "blockType": "explanation",
+                  "title": "Granular Root Privilege Division",
+                  "content": "Capabilities divide root privileges into ~40 discrete bits. Thread sets: Effective, Permitted, Bounding, Inheritable, Ambient. `privileged: true` grants all capabilities, bypassing container boundaries."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-6-2-seccomp",
+              "sectionNumber": "6.2",
+              "title": "Seccomp BPF System Call Filtering",
+              "sourceDocument": "Linux Internals Definitions Glossary",
+              "sourcePage": 11,
+              "blocks": [
+                {
+                  "id": "linux-blk-6-2-exp",
+                  "blockType": "explanation",
+                  "title": "Syscall Filtering with no_new_privs",
+                  "content": "Seccomp evaluates BPF filters at every syscall entry. `no_new_privs` prevents setuid binaries from escalating privileges. The container `RuntimeDefault` profile blocks unsafe syscalls."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-6-3-ebpf",
+              "sectionNumber": "6.3",
+              "title": "Tracing & Profiling: strace, perf & eBPF",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 11,
+              "blocks": [
+                {
+                  "id": "linux-blk-6-3-exp",
+                  "blockType": "explanation",
+                  "title": "Observability Stack & eBPF Verifier",
+                  "content": "`strace` uses ptrace (high overhead). `perf` samples PMU counters. eBPF runs kernel-verified sandboxed bytecode attached to kprobes, tracepoints, and uprobes with zero overhead."
+                }
+              ]
+            },
+            {
+              "id": "linux-sec-6-4-diagnostics",
+              "sectionNumber": "6.4",
+              "title": "Kernel Logs & Diagnostics Triage",
+              "sourceDocument": "Linux Internals Definitions Glossary",
+              "sourcePage": 12,
+              "blocks": [
+                {
+                  "id": "linux-blk-6-4-exp",
+                  "blockType": "explanation",
+                  "title": "printk Ring Buffer & Hung Task Warnings",
+                  "content": "The kernel logs to a `printk` ring buffer inspectable via `dmesg`. Tasks blocked >120s trigger hung-task warnings with kernel stack traces."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux-part-7",
+      "partNumber": 7,
+      "title": "Cross-Platform Command Reference Matrix",
+      "subtitle": "Linux, macOS & PowerShell Side-by-Side Reference",
+      "chapters": [
+        {
+          "id": "linux-ch-7-commands",
+          "chapterNumber": "Chapter 7",
+          "title": "Cross-Platform Command Reference",
+          "sections": [
+            {
+              "id": "linux-sec-7-1-cmd-matrix",
+              "sectionNumber": "7.1",
+              "title": "Comprehensive Cross-Platform Command Matrix",
+              "sourceDocument": "Linux-macOS-PowerShell-Command-Reference.pdf",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "linux-blk-7-1-ref",
+                  "blockType": "cheat_sheet",
+                  "title": "Files, Processes, Networking & Services Matrix",
+                  "content": "Task | Linux | macOS | PowerShell\n---|---|---|---\nList files | ls -la | ls -la | Get-ChildItem (ls, dir)\nFollow log | tail -f file | tail -f file | Get-Content file -Wait -Tail 10\nFind text | grep -ri 'pat' dir | grep -ri 'pat' dir | Get-ChildItem dir -Recurse | Select-String 'pat'\nProcess list | ps aux | ps aux | Get-Process\nListening ports | ss -tlnp | lsof -iTCP -sTCP:LISTEN | Get-NetTCPConnection -State Listen\nService status | systemctl status ssh | launchctl print system/ssh | Get-Service ssh\nDNS lookup | dig host | dig host | Resolve-DnsName host\nHTTP request | curl -s url | curl -s url | Invoke-RestMethod url"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux-part-8",
+      "partNumber": 8,
+      "title": "Linux Systems Engineering Glossary",
+      "subtitle": "25-Domain Kernel & Systems Engineering Definitions",
+      "chapters": [
+        {
+          "id": "linux-ch-8-glossary",
+          "chapterNumber": "Chapter 8",
+          "title": "Master Systems Glossary",
+          "sections": [
+            {
+              "id": "linux-sec-8-1-glossary",
+              "sectionNumber": "8.1",
+              "title": "25-Domain Master Systems Glossary",
+              "sourceDocument": "Linux Internals Definitions Glossary",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "linux-blk-8-1-glo",
+                  "blockType": "explanation",
+                  "title": "Master Kernel Glossary Definitions",
+                  "content": "1. Syscall Entry: Transition from CPU Ring 3 to Ring 0 via vector table.\n2. PID 1 & PID 2: PID 1 runs userspace init (systemd); PID 2 (`kthreadd`) is parent of all kernel threads.\n3. Module Vermagic: Version signature string ensuring module compatibility with running kernel.\n4. Process D-State: Uninterruptible sleep state waiting for hardware I/O or lock acquisition.\n5. CFS vruntime: Virtual runtime tracking CPU execution time scaled by nice level.\n6. Namespaces: Kernel isolation wrapper partitioning system resources across 8 types.\n7. cgroups v2: Unified hierarchy controlling CPU, Memory, and I/O resource limits.\n8. Page Fault: MMU exception handling unmapped (minor) or swapped/disk-backed (major) pages.\n9. Buddy Allocator: Kernel physical memory allocator managing power-of-two page frame orders.\n10. SLAB/SLUB: Kernel object allocator carving page frames into reusable struct caches.\n11. Page Cache: Kernel RAM cache storing disk file blocks for fast read/write operations.\n12. Dirty Page Writeback: Asynchronous flushing of modified RAM pages to block storage by flusher threads.\n13. Swappiness: Sysctl parameter balancing anonymous page swapping vs file page eviction.\n14. OOM Killer: Kernel algorithm terminating processes with highest `oom_score` under memory exhaustion.\n15. VFS: Abstraction layer presenting a unified interface over heterogeneous filesystems.\n16. Ext4 Extents: Contiguous block allocations replacing indirect block pointers in Ext4.\n17. OverlayFS: Union filesystem layering read-only `lowerdir` and writable `upperdir` with Copy-on-Write.\n18. bio Structure: Kernel block I/O request container representing in-flight I/O operations.\n19. sk_buff: Socket buffer structure carrying packet data through the network stack.\n20. Netfilter Hooks: 5 kernel entry points inspecting and filtering IP packets.\n21. Conntrack: Kernel stateful connection tracking table maintaining active connection states.\n22. Capabilities: POSIX bitmask partitioning root privileges into ~40 distinct permission bits.\n23. Seccomp BPF: Kernel syscall filter evaluating BPF programs at every syscall entry.\n24. eBPF: Sandboxed kernel bytecode engine executing verified programs at tracepoints and network hooks.\n25. PSI: Pressure Stall Information tracking CPU, Memory, and I/O resource starvation percentages."
                 }
               ]
             }

@@ -27,11 +27,15 @@ import com.example.odin.ui.TechnologyLogo
 @Composable
 fun HandbookReaderScreen(
     handbookId: String = "aws-handbook",
+    initialSectionId: String? = null,
     viewModel: HandbookViewModel = hiltViewModel(),
     onBackToLibrary: () -> Unit = {}
 ) {
-    LaunchedEffect(handbookId) {
+    LaunchedEffect(handbookId, initialSectionId) {
         viewModel.setHandbookId(handbookId)
+        if (!initialSectionId.isNullOrBlank()) {
+            viewModel.onSectionSelected(initialSectionId)
+        }
     }
 
     val handbook by viewModel.handbook.collectAsState()

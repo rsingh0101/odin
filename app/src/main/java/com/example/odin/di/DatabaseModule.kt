@@ -8,6 +8,7 @@ import com.example.odin.core.database.ProgressDao
 import com.example.odin.core.database.UpdatesDao
 import com.example.odin.core.database.SourcesDao
 import com.example.odin.core.database.ChatDao
+import com.example.odin.core.database.DailyDoseDao
 import com.example.odin.core.database.HandbookDao
 import com.example.odin.core.database.HandbookProgressDao
 import dagger.Module
@@ -31,7 +32,7 @@ object DatabaseModule {
             OdinDatabase::class.java,
             "odin_database"
         )
-            .addMigrations(OdinDatabase.MIGRATION_2_3)
+            .addMigrations(OdinDatabase.MIGRATION_2_3, OdinDatabase.MIGRATION_3_4)
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
     }
@@ -56,4 +57,7 @@ object DatabaseModule {
 
     @Provides
     fun provideHandbookProgressDao(db: OdinDatabase): HandbookProgressDao = db.handbookProgressDao()
+
+    @Provides
+    fun provideDailyDoseDao(db: OdinDatabase): DailyDoseDao = db.dailyDoseDao()
 }
