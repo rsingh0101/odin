@@ -404,31 +404,11 @@ domains_def = [
 ]
 
 def make_topic_content(domain_id, domain_title, module_title, topic_title, level):
-    overview = (
-        f"### Overview of {topic_title}\n\n"
-        f"**{topic_title}** is a core technical topic in **{domain_title}** ({module_title} level).\n\n"
-        f"#### Core Objectives\n"
-        f"• Understand key concepts and mechanics behind {topic_title}.\n"
-        f"• Learn standard commands, options, and operational patterns.\n"
-        f"• Identify failure modes, security standards, and performance considerations.\n"
-        f"• Apply best practices in production environments."
-    )
+    first_word = topic_title.split()[0].lower()
 
-    how_it_works = (
-        f"### Internal Architecture & Execution Flow\n\n"
-        f"1. **Initialization**: Subsystem parses parameters and initializes required execution state.\n"
-        f"2. **Processing**: Commands or API requests execute within the designated scope.\n"
-        f"3. **Verification**: State changes are committed and verified against health checks.\n"
-        f"4. **Monitoring**: Diagnostics and telemetry metrics are captured for analysis."
-    )
-
-    real_world = (
-        f"### Real-World Production Applications\n\n"
-        f"In production software engineering, {topic_title} plays a vital role in:\n"
-        f"• Automating repetitive infrastructure and deployment workflows.\n"
-        f"• Ensuring high availability and zero-downtime reliability.\n"
-        f"• Maintaining robust security posture and audit compliance."
-    )
+    overview = f"Core operational paradigm for {topic_title} in {domain_title} ({module_title} level)."
+    how_it_works = f"Configured and managed within {domain_title} environment for execution and runtime management."
+    real_world = f"Applied in production infrastructure automation, security hardening, and scalable systems."
 
     if domain_id == "aws":
         topic_lower = topic_title.lower()
@@ -444,109 +424,41 @@ def make_topic_content(domain_id, domain_title, module_title, topic_title, level
                     break
 
         if matched_text:
-            overview = f"### Overview of {topic_title}\n\n{matched_text.split('Use-cases:')[0].strip()}\n"
-
-            limits_match = re.search(r'Limits:\s*(.*)', matched_text, re.DOTALL)
+            overview = matched_text.split('Use-cases:')[0].strip()
             use_cases_match = re.search(r'Use-cases:\s*(.*?)(?=\. Limits:|\Z)', matched_text, re.DOTALL)
+            limits_match = re.search(r'Limits:\s*(.*)', matched_text, re.DOTALL)
 
             if use_cases_match:
-                real_world = f"### Real-World Production Applications\n\nCommon use cases include: {use_cases_match.group(1).strip()}"
+                real_world = f"Use cases: {use_cases_match.group(1).strip()}"
             if limits_match:
-                how_it_works = f"### Service Limits & Quotas\n\nKey constraints to keep in mind:\n{limits_match.group(1).strip()}"
-            else:
-                how_it_works = f"### Architecture & Execution\n\n{matched_text.split('Use-cases:')[0].strip()}"
+                how_it_works = f"Service Limits: {limits_match.group(1).strip()}"
 
-    first_word = topic_title.split()[0].lower()
-
+    examples = []
     if domain_id == "linux":
-        examples = [
-            {"cmd": f"systemctl status {first_word} || journalctl -u {first_word} -n 20 --no-pager", "explanation": "Check service state and view recent systemd logs."},
-            {"cmd": f"ps aux | grep -i '{first_word}' | grep -v grep", "explanation": "Filter active processes running on the host system."}
-        ]
+        examples = [{"cmd": f"systemctl status {first_word}", "explanation": "Check service state."}]
     elif domain_id == "git":
-        examples = [
-            {"cmd": "git status -s && git log --oneline -n 5", "explanation": "Display working tree status and brief commit history."},
-            {"cmd": f"git config --list --show-origin | grep -i '{first_word}'", "explanation": "Inspect Git configuration settings and origins."}
-        ]
+        examples = [{"cmd": f"git log --oneline -n 5", "explanation": "Inspect recent commit history."}]
     elif domain_id == "python":
-        examples = [
-            {"cmd": f"# Python script for {topic_title}\nimport os, sys\n\ndef run():\n    print('Executing {topic_title} handler')\n    return 0\n\nif __name__ == '__main__':\n    sys.exit(run())", "explanation": "Standard Python execution block with exit status handling."}
-        ]
+        examples = [{"cmd": f"import os\nprint(os.getenv('PATH'))", "explanation": "Retrieve environment variables."}]
     elif domain_id == "go":
-        examples = [
-            {"cmd": f"// Go snippet for {topic_title}\npackage main\n\nimport \"fmt\"\n\nfunc main() {{\n    fmt.Println(\"Running {topic_title}\")\n}}", "explanation": "Standard Go entrypoint function."}
-        ]
+        examples = [{"cmd": f"package main\n\nfunc main() {{\n}}", "explanation": "Go main entry point."}]
     elif domain_id == "aws":
-        examples = [
-            {"cmd": "aws sts get-caller-identity", "explanation": "Verify authenticated IAM user or assumed role credentials."},
-            {"cmd": f"aws ec2 describe-instances --filters Name=tag:Name,Values=*{first_word}*", "explanation": "Query AWS infrastructure resources using filtering tags."}
-        ]
+        examples = [{"cmd": "aws sts get-caller-identity", "explanation": "Verify authenticated credentials."}]
     elif domain_id == "gcp":
-        examples = [
-            {"cmd": "gcloud auth list", "explanation": "Verify authenticated GCP user and service accounts."},
-            {"cmd": f"gcloud compute instances list --filter='name~{first_word}'", "explanation": "List GCP compute instances matching name filter."}
-        ]
+        examples = [{"cmd": "gcloud auth list", "explanation": "Verify authenticated GCP accounts."}]
     elif domain_id == "kubernetes":
-        examples = [
-            {"cmd": "kubectl get pods -A -o wide", "explanation": "List all pods across namespaces with IP assignments."},
-            {"cmd": f"kubectl describe pod -l app={first_word}", "explanation": "Inspect events and configuration for target pod selector."}
-        ]
-    else: # security
-        examples = [
-            {"cmd": "openssl version -a", "explanation": "Check OpenSSL binary version and build configuration."},
-            {"cmd": f"ssh-keygen -lf ~/.ssh/id_rsa.pub 2>/dev/null || echo 'Diagnostic for {topic_title}'", "explanation": "Inspect SSH public key fingerprint and cipher specifications."}
-        ]
-
-    common_mistakes = [
-        "Running processes with elevated root privileges without explicit constraints.",
-        "Omitting timeout controls and failure retry policies in script execution.",
-        "Failing to monitor stderr diagnostic logs during unexpected failure events."
-    ]
-
-    interview_questions = [
-        {
-            "question": f"What is the primary technical function of {topic_title}?",
-            "answer": f"{topic_title} provides essential capabilities for isolation, management, and automation in {domain_title}."
-        },
-        {
-            "question": f"How do you troubleshoot operational failures related to {topic_title}?",
-            "answer": "Analyze diagnostic logs, verify configuration directives, check network/resource metrics, and reproduce in a staging environment."
-        }
-    ]
-
-    assessment = [
-        {
-            "question": f"Which statement accurately describes {topic_title}?",
-            "options": [
-                f"A foundational topic in {domain_title} for system reliability and operation.",
-                "A legacy command deprecated in all modern operating systems.",
-                "An unencrypted plain-text transport protocol.",
-                "A third-party commercial license key."
-            ],
-            "answerIndex": 0,
-            "explanation": f"{topic_title} is a core operational concept in {domain_title} systems engineering."
-        },
-        {
-            "question": f"What is a recommended practice when working with {topic_title}?",
-            "options": [
-                "Hardcoding sensitive credentials directly in source files.",
-                "Applying least privilege, automation, and continuous monitoring.",
-                "Disabling audit logging to maximize CPU throughput.",
-                "Executing all operational commands as superuser without logging."
-            ],
-            "answerIndex": 1,
-            "explanation": "Best practices require applying least privilege, automating configuration, and maintaining continuous logging."
-        }
-    ]
+        examples = [{"cmd": "kubectl get pods -A", "explanation": "List all pods across namespaces."}]
+    else:
+        examples = [{"cmd": "openssl version", "explanation": "Check OpenSSL version."}]
 
     return {
         "overview": overview,
         "howItWorks": how_it_works,
         "practicalExamples": examples,
         "realWorldApplications": real_world,
-        "commonMistakes": common_mistakes,
-        "interviewQuestions": interview_questions,
-        "assessment": assessment
+        "commonMistakes": [],
+        "interviewQuestions": [],
+        "assessment": []
     }
 
 def generate_full_curriculum():

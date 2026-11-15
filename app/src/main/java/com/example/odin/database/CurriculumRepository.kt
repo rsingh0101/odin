@@ -2,9 +2,11 @@ package com.example.odin.core.database
 
 import android.content.Context
 import android.util.Log
+import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import javax.inject.Inject
@@ -13,6 +15,7 @@ import javax.inject.Singleton
 @Singleton
 class CurriculumRepository @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val odinDatabase: OdinDatabase,
     private val curriculumDao: CurriculumDao,
     private val progressDao: ProgressDao,
     private val sourcesDao: SourcesDao
@@ -24,11 +27,11 @@ class CurriculumRepository @Inject constructor(
             val files = context.assets.list(handbookDir) ?: return@withContext
 
             val validConcepts = mutableListOf<ConceptEntity>()
-            val validFts = mutableListOf<ConceptFtsEntity>()
             val validStacks = mutableListOf<StackEntity>()
-
             val allParsedConcepts = mutableListOf<ConceptEntity>()
-            val allIds = mutableSetOf<String>()
+
+            // Pre-seed all existing concept IDs in DB to allow cross-pack validation across all installed content
+            val allIds = curriculumDao.getAllConceptIds().toMutableSet()
 
             for (fileName in files) {
                 if (!fileName.endsWith(".json") || fileName == "manifest.json") continue
@@ -106,7 +109,6 @@ class CurriculumRepository @Inject constructor(
             }
 
             // Cross-pack validation for `related`
-            var rowIdCounter = 1
             for (concept in allParsedConcepts) {
                 val allRelatedValid = concept.related.all { it in allIds }
                 if (!allRelatedValid) {
@@ -115,21 +117,35 @@ class CurriculumRepository @Inject constructor(
                 }
 
                 validConcepts.add(concept)
-
-                val ftsRowId = curriculumDao.getConceptRowId(concept.id) ?: rowIdCounter++
-                validFts.add(ConceptFtsEntity(
-                    rowid = ftsRowId,
-                    title = concept.title,
-                    plain = concept.plain,
-                    why = concept.why,
-                    how = concept.how.joinToString(" "),
-                    gotchas = concept.gotchas.joinToString(" ")
-                ))
             }
 
-            if (validStacks.isNotEmpty()) {
-                curriculumDao.insertStacks(validStacks)
-                curriculumDao.insertConcepts(validConcepts)
+            if (validStacks.isNotEmpty() || validConcepts.isNotEmpty()) {
+                odinDatabase.withTransaction {
+                    if (validStacks.isNotEmpty()) {
+                        curriculumDao.upsertStacks(validStacks)
+                    }
+                    if (validConcepts.isNotEmpty()) {
+                        curriculumDao.upsertConcepts(validConcepts)
+                    }
+
+                    // Map concepts to FTS table using actual DB rowids
+                    val conceptRowIds = curriculumDao.getAllConceptRowIds().associate { it.id to it.rowid }
+                    val validFts = validConcepts.mapNotNull { concept ->
+                        val ftsRowId = conceptRowIds[concept.id] ?: return@mapNotNull null
+                        ConceptFtsEntity(
+                            rowid = ftsRowId,
+                            title = concept.title,
+                            plain = concept.plain,
+                            why = concept.why,
+                            how = concept.how.joinToString(" "),
+                            gotchas = concept.gotchas.joinToString(" ")
+                        )
+                    }
+
+                    if (validFts.isNotEmpty()) {
+                        curriculumDao.upsertFts(validFts)
+                    }
+                }
             }
 
             // Populate Manifest Sources
@@ -163,16 +179,14 @@ class CurriculumRepository @Inject constructor(
 
     fun getAllStacks(): Flow<List<StackEntity>> = curriculumDao.getAllStacks()
 
+    fun getConceptCounts(): Flow<Map<String, Int>> =
+        curriculumDao.getConceptCountsGrouped().map { list -> list.associate { it.stackId to it.count } }
+
     fun getConceptsWithProgressByStack(stackId: String): Flow<List<ConceptWithProgress>> =
         curriculumDao.getConceptsWithProgressByStack(stackId)
 
     fun searchConcepts(query: String): Flow<List<ConceptWithProgress>> {
-        val sanitizedQuery = query.trim().replace(Regex("[^a-zA-Z0-9 ]"), "")
-        val ftsQuery = if (sanitizedQuery.isNotBlank()) {
-            sanitizedQuery.split("\\s+".toRegex()).joinToString(" ") { "$it*" }
-        } else {
-            ""
-        }
+        val ftsQuery = buildFtsQuery(query)
         return if (ftsQuery.isBlank()) {
             kotlinx.coroutines.flow.flowOf(emptyList())
         } else {
@@ -181,14 +195,17 @@ class CurriculumRepository @Inject constructor(
     }
 
     suspend fun getTopConceptsForQuery(query: String): List<ConceptEntity> {
-        val sanitizedQuery = query.trim().replace(Regex("[^a-zA-Z0-9 ]"), "")
-        val ftsQuery = if (sanitizedQuery.isNotBlank()) {
-            sanitizedQuery.split("\\s+".toRegex()).joinToString(" ") { "$it*" }
-        } else {
-            ""
-        }
+        val ftsQuery = buildFtsQuery(query)
         if (ftsQuery.isBlank()) return emptyList()
         return curriculumDao.searchConcepts(ftsQuery, 5)
+    }
+
+    private fun buildFtsQuery(query: String): String {
+        val sanitizedQuery = query.trim().replace(Regex("[^a-zA-Z0-9 ]"), "")
+        if (sanitizedQuery.isBlank()) return ""
+        val terms = sanitizedQuery.split("\\s+".toRegex()).filter { it.isNotBlank() }
+        if (terms.isEmpty()) return ""
+        return terms.joinToString(" ") { "$it*" }
     }
 
     fun getConceptWithProgress(conceptId: String): Flow<ConceptWithProgress?> =

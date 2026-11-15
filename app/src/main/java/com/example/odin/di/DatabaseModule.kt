@@ -28,7 +28,7 @@ object DatabaseModule {
             context,
             OdinDatabase::class.java,
             "odin_database"
-        ).fallbackToDestructiveMigration().build()
+        ).build()
     }
 
     @Provides
