@@ -3,13 +3,13 @@
   "stackId": "terraform",
   "title": "Terraform Production Engineering Handbook",
   "subtitle": "Setups, Architectures & Best Practices on AWS",
-  "version": "2026.1.0",
-  "description": "Production-grade reference covering Mental Model, Stack Architecture, State Surgery, Module Craft, Language Patterns, Worked Network & OIDC Setups, Multi-Account, Secrets, Testing, and Field Wisdom.",
+  "version": "2026.2.0",
+  "description": "Source-faithful, production-grade reference covering Mental Model, Stack Architecture, State Surgery, Module Craft, Language Patterns, Worked Network & OIDC Setups, Multi-Account, Secrets, Testing, and Field Wisdom from Terraform-Production-Booklet.pdf.",
   "parts": [
     {
       "id": "tf-part-1",
       "partNumber": 1,
-      "title": "Mental Model & Repository Architecture",
+      "title": "Part 1 \u2014 Mental Model & Repository Architecture",
       "subtitle": "Desired-State Compilation, Blast Radius & Layered Stack Strategy",
       "chapters": [
         {
@@ -21,7 +21,7 @@
               "id": "tf-sec-1-1-compiler",
               "sectionNumber": "1.1",
               "title": "The Desired-State Compiler & Execution Graph",
-              "sourceDocument": "Terraform Production Booklet",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
               "sourcePage": 1,
               "verificationNote": "Source-faithful compilation mechanics & workflow steps.",
               "blocks": [
@@ -35,14 +35,492 @@
                   "id": "tf-blk-1-1-mech",
                   "blockType": "mechanism",
                   "title": "Core Operational Consequences",
-                  "content": "1. The plan is the product: Everything funnels toward one thing \u2014 a reviewed plan whose blast radius a human can reason about. Any structure that produces 500-line plans for a one-line change is a structural bug.\n2. State is a database, not a file: Contains resource IDs and every attribute \u2014 including generated passwords and certificate keys. It must be remote, locked, encrypted, versioned, and access-controlled.\n3. apply is non-transactional: A mid-apply failure leaves partial infrastructure with consistent state; the fix is almost always fix-and-re-apply, not manual surgery."
+                  "content": "1. The plan is the product: Everything funnels toward one thing \u2014 a reviewed plan whose blast radius a human can reason about. Any structure that produces 500-line plans for a one-line change is a structural bug.\n2. State is a database, not a file: Contains resource IDs and every attribute \u2014 including generated passwords and certificate keys. It must be remote, locked, encrypted, versioned, and access-controlled like a secrets store.\n3. apply is non-transactional: A mid-apply failure leaves partial infrastructure with consistent state; the fix is almost always fix-and-re-apply, not manual surgery.\n4. State scope: Terraform only manages what is recorded in state \u2014 hand-created resources are invisible until imported, and manual edits show as drift."
                 },
                 {
                   "id": "tf-blk-1-1-cmd",
                   "blockType": "code_example",
                   "title": "The Production Execution Loop",
                   "codeLanguage": "bash",
-                  "content": "terraform init      # backend + providers + modules\nterraform plan -out=tfplan     # review THIS\nterraform apply tfplan         # apply EXACTLY the reviewed plan"
+                  "content": "terraform init      # backend + providers + modules\nterraform plan -out=tfplan     # review THIS plan file\nterraform apply tfplan         # apply EXACTLY the reviewed plan (not a fresh diff)\nterraform state list | head    # what does TF think it owns?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tf-ch-2-repo-arch",
+          "chapterNumber": "Chapter 2",
+          "title": "Repository & Stack Architecture",
+          "sections": [
+            {
+              "id": "tf-sec-2-1-layout",
+              "sectionNumber": "2.1",
+              "title": "Layered Stack Architecture & Blast Radius Control",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "tf-blk-2-1-exp",
+                  "blockType": "explanation",
+                  "title": "State Boundaries as Blast Radius Boundaries",
+                  "content": "Rule: state boundaries = blast-radius boundaries. One monolithic state means every plan risks everything and every apply locks everyone. Split infrastructure by rate of change and risk into separate layered stacks."
+                },
+                {
+                  "id": "tf-blk-2-1-arch",
+                  "blockType": "architecture",
+                  "title": "Directory & Stack Layout Standard",
+                  "content": "infrastructure/\n\u251c\u2500\u2500 modules/                        # reusable building blocks (no state!)\n\u2502   \u251c\u2500\u2500 vpc/\n\u2502   \u251c\u2500\u2500 ecs-service/\n\u2502   \u2514\u2500\u2500 eks-cluster/\n\u251c\u2500\u2500 stacks/                         # deployable units \u2014 each dir = one state\n\u2502   \u251c\u2500\u2500 bootstrap/                  # L0: state bucket, OIDC providers (chicken-egg layer)\n\u2502   \u251c\u2500\u2500 network/                    # L1: VPC, subnets, endpoints, TGW attach\n\u2502   \u251c\u2500\u2500 platform/                   # L2: EKS cluster / ECS cluster, shared IAM, ALB\n\u2502   \u2514\u2500\u2500 services/\n\u2502       \u251c\u2500\u2500 orders/                 # L3: one state per service = teams don't collide\n\u2502       \u2514\u2500\u2500 payments/"
+                },
+                {
+                  "id": "tf-blk-2-1-code",
+                  "blockType": "code_example",
+                  "title": "Per-Environment Stack Execution",
+                  "codeLanguage": "bash",
+                  "content": "cd stacks/network\nterraform init -backend-config=\"key=network/prod.tfstate\"\nterraform plan -var-file=envs/prod.tfvars -out=tfplan"
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-2-2-comparison",
+              "sectionNumber": "2.2",
+              "title": "Directory-per-Stack vs Workspaces vs Terragrunt",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 2,
+              "blocks": [
+                {
+                  "id": "tf-blk-2-2-comp",
+                  "blockType": "comparison",
+                  "title": "Stack Structuring Alternatives",
+                  "content": "1. Directory-per-Stack + tfvars per env (RECOMMENDED): One code path with explicit, reviewable per-env differences.\n2. Copy-pasted env directories: Danger \u2014 prod gets the fix while staging drifts silently.\n3. Workspaces as environments: Discouraged \u2014 workspaces share one backend and code path, making 'which env am I in?' invisible (official docs warn against workspaces-as-environments for serious workloads).\n4. Terragrunt: Automates directory-per-stack layout by generating backend config per directory when raw Terraform becomes repetitive."
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-2-3-data-sharing",
+              "sectionNumber": "2.3",
+              "title": "Inter-Stack Data Sharing Patterns",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 2,
+              "blocks": [
+                {
+                  "id": "tf-blk-2-3-exp",
+                  "blockType": "explanation",
+                  "title": "Decoupling Stacks via Data Sources",
+                  "content": "Stacks consume each other via data sources, not merged state files. Prefer plain data sources (aws_subnets, aws_ssm_parameter) over terraform_remote_state \u2014 remote_state couples consumers to the producer's exact state layout and exposes all its outputs."
+                },
+                {
+                  "id": "tf-blk-2-3-code",
+                  "blockType": "code_example",
+                  "title": "Remote State vs Native Tag Lookups",
+                  "codeLanguage": "hcl",
+                  "content": "# Option A: Remote state read (tight coupling)\ndata \"terraform_remote_state\" \"network\" {\n  backend = \"s3\"\n  config = {\n    bucket = \"org-tfstate\"\n    key    = \"network/${var.environment}.tfstate\"\n    region = \"ap-south-1\"\n  }\n}\nlocals { private_subnets = data.terraform_remote_state.network.outputs.private_subnet_ids }\n\n# Option B: Plain data source lookup by tags (loose coupling - PREFERRED)\ndata \"aws_subnets\" \"private\" {\n  filter {\n    name   = \"vpc-id\"\n    values = [data.aws_vpc.main.id]\n  }\n  tags = { Tier = \"private\" }\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf-part-2",
+      "partNumber": 2,
+      "title": "Part 2 \u2014 Production State Management & Module Craft",
+      "subtitle": "State Surgery, Declarative Refactoring, Module Mechanics & Standards",
+      "chapters": [
+        {
+          "id": "tf-ch-3-state-surgery",
+          "chapterNumber": "Chapter 3",
+          "title": "State Management & Surgery",
+          "sections": [
+            {
+              "id": "tf-sec-3-1-backend",
+              "sectionNumber": "3.1",
+              "title": "Production S3 Remote Backend Configuration",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 2,
+              "blocks": [
+                {
+                  "id": "tf-blk-3-1-code",
+                  "blockType": "code_example",
+                  "title": "Production S3 Backend Definition",
+                  "codeLanguage": "hcl",
+                  "content": "# stacks/*/backend.tf\nterraform {\n  required_version = \"~> 1.9\"\n  backend \"s3\" {\n    bucket       = \"org-tfstate-123456789012\"\n    key          = \"platform/prod.tfstate\"    # unique per stack+env\n    region       = \"ap-south-1\"\n    encrypt      = true\n    use_lockfile = true          # S3-native locking (TF >=1.10); older: dynamodb_table = \"tf-locks\"\n  }\n  required_providers {\n    aws = { source = \"hashicorp/aws\", version = \"~> 5.70\" }\n  }\n}"
+                },
+                {
+                  "id": "tf-blk-3-1-mech",
+                  "blockType": "mechanism",
+                  "title": "S3 Backend Governance & Security Rules",
+                  "content": "1. Bucket Creation: Created in the bootstrap stack with versioning enabled (state history = undo capability).\n2. Security: SSE-KMS encryption, Block Public Access, bucket policy restricting access strictly to CI roles and break-glass context.\n3. Lifecycle: Keep noncurrent versions ~90 days.\n4. Lock File: Commit .terraform.lock.hcl (provider checksums for reproducible CI); never commit .tfstate or .terraform/."
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-3-2-surgery",
+              "sectionNumber": "3.2",
+              "title": "State Surgery & Declarative Refactoring Commands",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "tf-blk-3-2-cmd",
+                  "blockType": "code_example",
+                  "title": "State Inspection & Emergency Surgery Commands",
+                  "codeLanguage": "bash",
+                  "content": "terraform state list                                  # State inventory\nterraform state show aws_db_instance.main             # Full recorded attributes\nterraform plan -refresh-only                          # Drift report (changes nothing)\nterraform apply -refresh-only                         # Accept reality into state\nterraform force-unlock <LOCK_ID>                      # Emergency unlock (confirm no live run first)"
+                },
+                {
+                  "id": "tf-blk-3-2-code",
+                  "blockType": "code_example",
+                  "title": "Declarative Import, Moved, and Removed Blocks",
+                  "codeLanguage": "hcl",
+                  "content": "# Adopt existing resource (TF >= 1.5)\nimport {\n  to = aws_s3_bucket.legacy\n  id = \"legacy-data-bucket\"\n}\n\n# Refactor without destroy/recreate (TF >= 1.1)\nmoved {\n  from = aws_instance.app\n  to   = module.app.aws_instance.this\n}\n\n# Remove from state WITHOUT destroying real resource (TF >= 1.7)\nremoved {\n  from = aws_dynamodb_table.handed_to_other_team\n  lifecycle { destroy = false }\n}"
+                },
+                {
+                  "id": "tf-blk-3-2-mech",
+                  "blockType": "mechanism",
+                  "title": "Declarative Blocks vs Imperative Commands",
+                  "content": "Declarative import, moved, and removed blocks show up in the plan, allowing refactors to be reviewed in pull requests like any change. Targeted applies (-target) are incident tools, not workflow defaults."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tf-ch-4-module-craft",
+          "chapterNumber": "Chapter 4",
+          "title": "Module Craft & Quality Engineering",
+          "sections": [
+            {
+              "id": "tf-sec-4-1-doctrine",
+              "sectionNumber": "4.1",
+              "title": "Module Design Doctrine & Input Validation",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "tf-blk-4-1-code",
+                  "blockType": "code_example",
+                  "title": "Typed Variables with Custom Validation Blocks",
+                  "codeLanguage": "hcl",
+                  "content": "# modules/ecs-service/variables.tf\nvariable \"name\" {\n  type        = string\n  description = \"Service name; becomes the family/ALB TG prefix.\"\n  validation {\n    condition     = can(regex(\"^[a-z][a-z0-9-]{2,28}$\", var.name))\n    error_message = \"Lowercase, digits, hyphens, 3-29 chars.\"\n  }\n}\n\nvariable \"container\" {\n  type = object({\n    image  = string\n    port   = number\n    cpu    = optional(number, 256)       # optional() with default value\n    memory = optional(number, 512)\n    env    = optional(map(string), {})\n  })\n}\n\nvariable \"desired_count\" {\n  type    = number\n  default = 2\n  validation {\n    condition     = var.desired_count >= 2\n    error_message = \"Production services must run at least 2 tasks (HA).\"\n  }\n}"
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-4-2-ecs-module",
+              "sectionNumber": "4.2",
+              "title": "Worked ECS Web Service Module Implementation",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "tf-blk-4-2-code",
+                  "blockType": "code_example",
+                  "title": "ECS Task Definition & Log Configuration",
+                  "codeLanguage": "hcl",
+                  "content": "# modules/ecs-service/main.tf\nlocals {\n  common_tags = {\n    Service     = var.name\n    Environment = var.environment\n    ManagedBy   = \"terraform\"\n  }\n}\n\nresource \"aws_ecs_task_definition\" \"this\" {\n  family                   = \"${var.name}-${var.environment}\"\n  requires_compatibilities = [\"FARGATE\"]\n  cpu                      = var.container.cpu\n  memory                   = var.container.memory\n  network_mode             = \"awsvpc\"\n  execution_role_arn       = aws_iam_role.execution.arn\n  task_role_arn            = aws_iam_role.task.arn\n  container_definitions = jsonencode([{\n    name         = var.name\n    image        = var.container.image\n    portMappings = [{ containerPort = var.container.port }]\n    environment  = [for k, v in var.container.env : { name = k, value = v }]\n    logConfiguration = {\n      logDriver = \"awslogs\"\n      options = {\n        awslogs-group         = aws_cloudwatch_log_group.this.name\n        awslogs-region        = data.aws_region.current.name\n        awslogs-stream-prefix = var.name\n      }\n    }\n  }])\n  tags = local.common_tags\n}"
+                },
+                {
+                  "id": "tf-blk-4-2-exp",
+                  "blockType": "explanation",
+                  "title": "Module Output Strategy",
+                  "content": "Only export attributes consumers wire into other resources (e.g. task_role_arn, target_group_arn, security_group_id). Avoid exporting entire resource objects, which couples callers to provider schemas."
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-4-3-versioning",
+              "sectionNumber": "4.3",
+              "title": "Module Versioning & Provider Isolation Standard",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "tf-blk-4-3-mech",
+                  "blockType": "mechanism",
+                  "title": "Module Abstraction & Versioning Rules",
+                  "content": "1. Abstraction Sizing: Wrap a clear purpose (e.g. ECS web service with logging, roles, alarms), not a single resource or a mega-environment.\n2. Software Versioning: Version modules using Git tags (git::https://github.com/org/tf-modules.git//ecs-service?ref=v2.3.1) or private registries.\n3. Provider Isolation: Never configure provider blocks inside reusable modules. Declare required_providers and let root modules pass providers."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf-part-3",
+      "partNumber": 3,
+      "title": "Part 3 \u2014 Language Patterns & Production Infrastructure Setups",
+      "subtitle": "for_each, Dynamic Blocks, CIDR Math, Worked VPC & OIDC Infrastructure",
+      "chapters": [
+        {
+          "id": "tf-ch-5-language-patterns",
+          "chapterNumber": "Chapter 5",
+          "title": "Advanced Language Patterns",
+          "sections": [
+            {
+              "id": "tf-sec-5-1-foreach",
+              "sectionNumber": "5.1",
+              "title": "for_each vs count & Index Churn Avoidance",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "tf-blk-5-1-exp",
+                  "blockType": "explanation",
+                  "title": "Why for_each Beats count for Collections",
+                  "content": "count identifies resources by array position [0, 1, 2]. Removing element 0 renames every subsequent resource, causing Terraform to plan destroy/recreate for all items. for_each keys resources by stable string name."
+                },
+                {
+                  "id": "tf-blk-5-1-code",
+                  "blockType": "code_example",
+                  "title": "Map-Based for_each Pattern",
+                  "codeLanguage": "hcl",
+                  "content": "variable \"buckets\" {\n  type = map(object({ versioning = optional(bool, true) }))\n  default = { logs = {}, artifacts = {}, backups = { versioning = true } }\n}\n\nresource \"aws_s3_bucket\" \"this\" {\n  for_each = var.buckets\n  bucket   = \"org-${each.key}-${var.environment}\"\n  tags     = { Name = each.key }\n}\n# Address: aws_s3_bucket.this[\"logs\"] (stable when \"artifacts\" is removed)"
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-5-2-dynamic",
+              "sectionNumber": "5.2",
+              "title": "Conditionals, Enable Patterns & Dynamic Blocks",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "tf-blk-5-2-code",
+                  "blockType": "code_example",
+                  "title": "Dynamic Blocks & Security Group Pattern",
+                  "codeLanguage": "hcl",
+                  "content": "resource \"aws_security_group\" \"app\" {\n  name_prefix = \"${var.name}-\"\n  vpc_id      = var.vpc_id\n  dynamic \"ingress\" {\n    for_each = var.ingress_rules\n    content {\n      from_port   = ingress.value.port\n      to_port     = ingress.value.port\n      protocol    = \"tcp\"\n      cidr_blocks = ingress.value.cidr_blocks\n    }\n  }\n  lifecycle { create_before_destroy = true }\n}"
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-5-3-cidr-math",
+              "sectionNumber": "5.3",
+              "title": "Expressions, Functions & CIDR Subnet Math",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "tf-blk-5-3-code",
+                  "blockType": "code_example",
+                  "title": "Deterministic Subnet Allocation via cidrsubnet",
+                  "codeLanguage": "hcl",
+                  "content": "resource \"aws_subnet\" \"private\" {\n  for_each          = { for i, az in var.azs : az => i }\n  vpc_id            = aws_vpc.main.id\n  availability_zone = each.key\n  cidr_block        = cidrsubnet(var.vpc_cidr, 4, each.value + 8)   # deterministic subnetting\n}"
+                },
+                {
+                  "id": "tf-blk-5-3-exp",
+                  "blockType": "explanation",
+                  "title": "Everyday Function Belt",
+                  "content": "Core functions: merge(), lookup(), try(), coalesce(), one(), toset(), jsonencode(), templatefile(), cidrsubnet(), format(), join(), split(), can()."
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-5-4-lifecycle",
+              "sectionNumber": "5.4",
+              "title": "Lifecycle Meta-Arguments & Safety Rails",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "tf-blk-5-4-code",
+                  "blockType": "code_example",
+                  "title": "Lifecycle Rails & Preconditions",
+                  "codeLanguage": "hcl",
+                  "content": "resource \"aws_db_instance\" \"main\" {\n  # ...\n  lifecycle {\n    prevent_destroy = true                     # Plan ERRORS instead of destroying prod DB\n    ignore_changes  = [password]               # Managed outside TF (rotation)\n    precondition {\n      condition     = var.multi_az || var.environment != \"prod\"\n      error_message = \"Production databases must be multi_az.\"\n    }\n  }\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tf-ch-6-worked-setups",
+          "chapterNumber": "Chapter 6",
+          "title": "Worked Infrastructure Setups",
+          "sections": [
+            {
+              "id": "tf-sec-6-1-network-stack",
+              "sectionNumber": "6.1",
+              "title": "Worked Setup A \u2014 The Network Stack",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "tf-blk-6-1-code",
+                  "blockType": "code_example",
+                  "title": "Production Network Stack Definition",
+                  "codeLanguage": "hcl",
+                  "content": "# stacks/network/main.tf\nmodule \"vpc\" {\n  source  = \"terraform-aws-modules/vpc/aws\"\n  version = \"5.13.0\"\n  name = \"core-${var.environment}\"\n  cidr = var.vpc_cidr\n  azs  = var.azs\n  private_subnets  = [for i in range(3) : cidrsubnet(var.vpc_cidr, 4, i)]\n  public_subnets   = [for i in range(3) : cidrsubnet(var.vpc_cidr, 8, i + 48)]\n  database_subnets = [for i in range(3) : cidrsubnet(var.vpc_cidr, 8, i + 56)]\n  enable_nat_gateway     = true\n  one_nat_gateway_per_az = var.environment == \"prod\"\n  single_nat_gateway     = var.environment != \"prod\"\n  enable_dns_hostnames   = true\n  enable_flow_log        = true\n  private_subnet_tags = {\n    Tier                              = \"private\"\n    \"kubernetes.io/role/internal-elb\" = \"1\"\n  }\n}\n\n# Gateway Endpoint for S3 (Eliminates NAT Gateway data charges)\nresource \"aws_vpc_endpoint\" \"s3\" {\n  vpc_id          = module.vpc.vpc_id\n  service_name    = \"com.amazonaws.${var.region}.s3\"\n  route_table_ids = module.vpc.private_route_table_ids\n}"
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-6-2-oidc-setup",
+              "sectionNumber": "6.2",
+              "title": "Worked Setup B \u2014 OIDC & Deploy Roles (Bootstrap)",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "tf-blk-6-2-code",
+                  "blockType": "code_example",
+                  "title": "OIDC Provider & CI/CD Role Generation",
+                  "codeLanguage": "hcl",
+                  "content": "# stacks/bootstrap/oidc.tf\nresource \"aws_iam_openid_connect_provider\" \"github\" {\n  url             = \"https://token.actions.githubusercontent.com\"\n  client_id_list  = [\"sts.amazonaws.com\"]\n  thumbprint_list = [\"6938fd4d98bab03faadb97b34396831e3780aea1\"]\n}\n\nmodule \"tf_roles\" {\n  source   = \"../../modules/tf-ci-role\"\n  for_each = { network = \"infra/network\", platform = \"infra/platform\" }\n  name        = \"tf-${each.key}\"\n  repo        = \"org/infrastructure\"\n  environment = \"infra-prod\"\n  plan_policy_arns  = [\"arn:aws:iam::aws:policy/ReadOnlyAccess\"]\n  apply_policy_json = file(\"${path.module}/policies/${each.key}-apply.json\")\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf-part-4",
+      "partNumber": 4,
+      "title": "Part 4 \u2014 Multi-Account, Secrets & Security",
+      "subtitle": "Provider Aliasing, AssumeRole, Secrets Manager Slot Pattern & Drift Control",
+      "chapters": [
+        {
+          "id": "tf-ch-7-multi-account",
+          "chapterNumber": "Chapter 7",
+          "title": "Multi-Account & Multi-Region Architecture",
+          "sections": [
+            {
+              "id": "tf-sec-7-1-providers",
+              "sectionNumber": "7.1",
+              "title": "Multi-Account Provider Aliasing & RAM Resource Sharing",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "tf-blk-7-1-code",
+                  "blockType": "code_example",
+                  "title": "Multi-Account & Multi-Region Provider Aliases",
+                  "codeLanguage": "hcl",
+                  "content": "provider \"aws\" {\n  region = var.region\n  assume_role { role_arn = \"arn:aws:iam::${var.workload_account_id}:role/tf-apply\" }\n  default_tags {\n    tags = { ManagedBy = \"terraform\", Environment = var.environment }\n  }\n}\n\nprovider \"aws\" {\n  alias  = \"network\"\n  region = var.region\n  assume_role { role_arn = \"arn:aws:iam::${var.network_account_id}:role/tf-apply\" }\n}\n\nprovider \"aws\" {\n  alias  = \"us\"\n  region = \"us-east-1\"\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tf-ch-8-secrets",
+          "chapterNumber": "Chapter 8",
+          "title": "Secrets Management & Sensitive Data",
+          "sections": [
+            {
+              "id": "tf-sec-8-1-rules",
+              "sectionNumber": "8.1",
+              "title": "Secrets Management & State Protection Rules",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "tf-blk-8-1-code",
+                  "blockType": "code_example",
+                  "title": "Secrets Manager Slot Pattern",
+                  "codeLanguage": "hcl",
+                  "content": "resource \"random_password\" \"db\" { length = 24; special = false }\nresource \"aws_secretsmanager_secret\" \"db\" { name = \"prod/orders/db\" }\nresource \"aws_secretsmanager_secret_version\" \"db\" {\n  secret_id     = aws_secretsmanager_secret.db.id\n  secret_string = random_password.db.result\n}\nresource \"aws_db_instance\" \"main\" {\n  manage_master_user_password = true      # Best: RDS native secret, password never enters state\n}"
+                },
+                {
+                  "id": "tf-blk-8-1-mech",
+                  "blockType": "mechanism",
+                  "title": "Secrets Protection Doctrine",
+                  "content": "1. Assume state contains secrets: Sensitive attributes appear in plaintext inside state files regardless of sensitive = true (sensitive only redacts CLI outputs).\n2. Slot Pattern: Terraform provisions the secret container slot, and services consume secrets at runtime via ARN.\n3. Prohibited Practices: Never commit .tfvars with secrets to version control or print secrets in CI logs."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tf-part-5",
+      "partNumber": 5,
+      "title": "Part 5 \u2014 Testing, Pipelines & Field Wisdom",
+      "subtitle": "Native HCL Testing, CI/CD Pipeline, Gotchas & One-Page Doctrine",
+      "chapters": [
+        {
+          "id": "tf-ch-9-testing-pipeline",
+          "chapterNumber": "Chapter 9",
+          "title": "Testing, Policy & Pipeline Integration",
+          "sections": [
+            {
+              "id": "tf-sec-9-1-ladder",
+              "sectionNumber": "9.1",
+              "title": "The Quality Ladder & Native HCL Testing",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "tf-blk-9-1-cmd",
+                  "blockType": "code_example",
+                  "title": "Validation & Policy Checks",
+                  "codeLanguage": "bash",
+                  "content": "terraform fmt -check -recursive      # Code formatting check\nterraform validate                   # Syntax and type validation\ntflint --recursive                   # Provider-aware linting\ncheckov -d . --quiet                 # Security policy-as-code"
+                },
+                {
+                  "id": "tf-blk-9-1-code",
+                  "blockType": "code_example",
+                  "title": "Native HCL Tests (tests/ecs_service.tftest.hcl)",
+                  "codeLanguage": "hcl",
+                  "content": "run \"prod_requires_two_tasks\" {\n  command = plan\n  variables {\n    name = \"t\"; environment = \"prod\"\n    desired_count = 1\n    container = { image = \"nginx\", port = 80 }\n  }\n  expect_failures = [var.desired_count]\n}\n\nrun \"creates_log_group\" {\n  command = plan\n  variables { name = \"t\"; environment = \"dev\"; container = { image = \"nginx\", port = 80 } }\n  assert {\n    condition     = aws_cloudwatch_log_group.this.retention_in_days >= 30\n    error_message = \"log retention must be set\"\n  }\n}"
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-9-2-pipeline",
+              "sectionNumber": "9.2",
+              "title": "CI/CD Pipeline Integration & Nightly Drift Detection",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "tf-blk-9-2-exp",
+                  "blockType": "explanation",
+                  "title": "Pipeline Integration & Drift Alarms",
+                  "content": "Wire all quality checks into the PR pipeline. Post generated plans as comments on PRs for team review. Gate applies behind protected environment approvals. Schedule a nightly 'terraform plan -detailed-exitcode' to detect drift (exit code 2 indicates drift)."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tf-ch-10-field-wisdom",
+          "chapterNumber": "Chapter 10",
+          "title": "Gotchas, Field Wisdom & Core Doctrine",
+          "sections": [
+            {
+              "id": "tf-sec-10-1-gotchas",
+              "sectionNumber": "10.1",
+              "title": "Terraform Field Wisdom & Destructive Warnings",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "tf-blk-10-1-trouble",
+                  "blockType": "troubleshooting",
+                  "title": "Field Gotchas Checklist",
+                  "content": "1. Watch for -/+ (forces replacement) in plans: Renaming RDS identifiers or changing EBS AZs forces recreation. Use create_before_destroy when intentional.\n2. Avoid explicit depends_on: It breaks implicit dependency graph optimizations and delays data source evaluations.\n3. Lock provider versions: Pin provider majors (~> 5.0) and commit .terraform.lock.hcl.\n4. Avoid null vs empty string confusion: null removes an argument; \"\" sets it empty."
+                }
+              ]
+            },
+            {
+              "id": "tf-sec-10-2-doctrine",
+              "sectionNumber": "10.2",
+              "title": "The One-Page Production Doctrine & Health Metrics",
+              "sourceDocument": "Terraform-Production-Booklet.pdf",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "tf-blk-10-2-checklist",
+                  "blockType": "production_checklist",
+                  "title": "The Four Health Metrics of Terraform",
+                  "content": "1. Plan size for a typical change (small = well-cut stack boundaries).\n2. Time-to-apply duration (long = stack is too large).\n3. Drift incidents per month (lower = better operational discipline).\n4. Percentage of total infrastructure managed by Terraform."
                 }
               ]
             }

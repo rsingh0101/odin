@@ -3,33 +3,262 @@
   "stackId": "cicd",
   "title": "CI/CD in Production \u2014 Pipeline Engineering Reference",
   "subtitle": "Real Configs: GitHub Actions, GitLab CI, Jenkins, CodePipeline, ArgoCD, Terraform",
-  "version": "2026.1.0",
-  "description": "Production configuration reference covering GitHub Actions, OIDC Keyless Auth, Container Builds with SBOM/Cosign, GitLab CI, Jenkins Pipelines, AWS CodePipeline/CodeDeploy, ArgoCD GitOps, Argo Rollouts Canaries, Terraform Pipelines, and 10 Production Commandments.",
+  "version": "2026.2.0",
+  "description": "Source-faithful production reference covering GitHub Actions Workflows, OIDC Keyless Cloud Auth, Container Build Hygiene & Signing, GitLab CI, Jenkins Declarative Pipelines, AWS CodePipeline/CodeDeploy Blue-Green, ArgoCD GitOps, Argo Rollouts Canaries, Terraform Infrastructure CD, and 10 Production Commandments from CICD-Production-Booklet.pdf.",
   "parts": [
     {
       "id": "cicd-part-1",
       "partNumber": 1,
-      "title": "Reference Pipelines & Keyless Security",
+      "title": "Part 1 \u2014 Reference Pipelines & Keyless Security",
       "subtitle": "GitHub Actions, OIDC Keyless Auth, Container Build Hygiene & Signing",
       "chapters": [
         {
           "id": "cicd-ch-1-gha",
           "chapterNumber": "Chapter 1",
-          "title": "GitHub Actions Reference Pipeline",
+          "title": "GitHub Actions Reference Production Workflow",
           "sections": [
             {
               "id": "cicd-sec-1-1-workflow",
               "sectionNumber": "1.1",
               "title": "GitHub Actions Reference Production Workflow",
-              "sourceDocument": "CI/CD Production Booklet",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
               "sourcePage": 1,
               "blocks": [
                 {
                   "id": "cicd-blk-1-1-code",
                   "blockType": "code_example",
-                  "title": "Production GitHub Actions Workflow",
+                  "title": "Production GitHub Actions Pipeline (.github/workflows/ci-cd.yml)",
                   "codeLanguage": "yaml",
-                  "content": "name: ci-cd\non:\n  push:\n    branches: [main]\npermissions:\n  contents: read\n  id-token: write"
+                  "content": "name: ci-cd\non:\n  pull_request:\n  push:\n    branches: [main]\npermissions:\n  contents: read\n  id-token: write          # REQUIRED for OIDC keyless authentication\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\nenv:\n  AWS_REGION: ap-south-1\n  ECR_REPO: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/myapp\njobs:\n  test:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix: { python: [\"3.11\", \"3.12\"] }\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n        with: { python-version: ${{ matrix.python }}, cache: pip }\n      - run: pip install -r requirements.txt -r requirements-dev.txt\n      - run: ruff check . && pytest -q --cov\n  build:\n    needs: test\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::123456789012:role/gha-myapp-ci\n          aws-region: ${{ env.AWS_REGION }}\n      - uses: aws-actions/amazon-ecr-login@v2\n      - uses: docker/build-push-action@v6\n        with:\n          push: true\n          tags: ${{ env.ECR_REPO }}:${{ github.sha }}\n          cache-from: type=gha\n          cache-to: type=gha,mode=max\n  deploy-prod:\n    needs: build\n    runs-on: ubuntu-latest\n    environment: production    # Reviewer approval gate in UI\n    steps:\n      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::123456789012:role/gha-myapp-deploy-prod\n          aws-region: ${{ env.AWS_REGION }}\n      - run: ./scripts/deploy.sh prod ${{ github.sha }}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cicd-ch-2-oidc",
+          "chapterNumber": "Chapter 2",
+          "title": "Keyless Cloud Authentication with OIDC",
+          "sections": [
+            {
+              "id": "cicd-sec-2-1-oidc-setup",
+              "sectionNumber": "2.1",
+              "title": "OIDC Identity Federation Setup in Terraform",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "cicd-blk-2-1-code",
+                  "blockType": "code_example",
+                  "title": "AWS OIDC Provider & GitHub AssumeRole Policy",
+                  "codeLanguage": "hcl",
+                  "content": "resource \"aws_iam_openid_connect_provider\" \"github\" {\n  url             = \"https://token.actions.githubusercontent.com\"\n  client_id_list  = [\"sts.amazonaws.com\"]\n  thumbprint_list = [\"6938fd4d98bab03faadb97b34396831e3780aea1\"]\n}\n\nresource \"aws_iam_role\" \"gha_deploy\" {\n  name = \"gha-myapp-deploy-prod\"\n  assume_role_policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Effect    = \"Allow\"\n      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }\n      Action    = \"sts:AssumeRoleWithWebIdentity\"\n      Condition = {\n        StringEquals = { \"token.actions.githubusercontent.com:aud\" = \"sts.amazonaws.com\" }\n        StringLike   = { \"token.actions.githubusercontent.com:sub\" = \"repo:org/myapp:environment:production\" }\n      }\n    }]\n  })\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cicd-ch-3-container-hygiene",
+          "chapterNumber": "Chapter 3",
+          "title": "Container Build Hygiene & Supply-Chain Security",
+          "sections": [
+            {
+              "id": "cicd-sec-3-1-dockerfile",
+              "sectionNumber": "3.1",
+              "title": "Production Multi-Stage Dockerfile & Image Signing",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "cicd-blk-3-1-code",
+                  "blockType": "code_example",
+                  "title": "Multi-Stage Dockerfile",
+                  "codeLanguage": "dockerfile",
+                  "content": "FROM python:3.12-slim AS builder\nWORKDIR /app\nCOPY requirements.txt .\nRUN --mount=type=cache,target=/root/.cache/pip \\\n    pip install --prefix=/install -r requirements.txt\nCOPY src/ ./src/\n\nFROM python:3.12-slim\nENV PYTHONUNBUFFERED=1\nCOPY --from=builder /install /usr/local\nCOPY --from=builder /app/src /app/src\nRUN useradd -r -u 10001 app\nUSER 10001                          # Non-root user execution\nENTRYPOINT [\"python\", \"-m\", \"src.main\"]"
+                },
+                {
+                  "id": "cicd-blk-3-1-cmd",
+                  "blockType": "code_example",
+                  "title": "Supply Chain Steps: SBOM, Scan & Cosign",
+                  "codeLanguage": "bash",
+                  "content": "syft ${IMAGE} -o spdx-json > sbom.json               # Generate SBOM\ntrivy image --exit-code 1 --severity CRITICAL ${IMAGE} # Vulnerability scan gate\ncosign sign --yes ${IMAGE}                            # Keyless image signing"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cicd-part-2",
+      "partNumber": 2,
+      "title": "Part 2 \u2014 CI Engine Dialects",
+      "subtitle": "GitLab CI, Jenkins Pipelines & AWS-Native Delivery",
+      "chapters": [
+        {
+          "id": "cicd-ch-4-gitlab",
+          "chapterNumber": "Chapter 4",
+          "title": "GitLab CI Reference Pipelines",
+          "sections": [
+            {
+              "id": "cicd-sec-4-1-gitlab-yaml",
+              "sectionNumber": "4.1",
+              "title": "GitLab CI Pipeline (.gitlab-ci.yml)",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "cicd-blk-4-1-code",
+                  "blockType": "code_example",
+                  "title": "GitLab CI Configuration",
+                  "codeLanguage": "yaml",
+                  "content": "stages: [test, build, deploy]\nvariables:\n  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA\n\nbuild:\n  stage: build\n  image: gcr.io/kaniko-project/executor:v1.23.0-debug\n  script:\n    - /kaniko/executor --context . --dockerfile Dockerfile --destination $IMAGE\n\ndeploy-prod:\n  stage: deploy\n  id_tokens:\n    AWS_TOKEN: { aud: sts.amazonaws.com }\n  script:\n    - ./scripts/deploy.sh prod $IMAGE\n  rules:\n    - if: $CI_COMMIT_BRANCH == \"main\"\n      when: manual"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cicd-ch-5-jenkins",
+          "chapterNumber": "Chapter 5",
+          "title": "Jenkins Declarative Pipelines",
+          "sections": [
+            {
+              "id": "cicd-sec-5-1-jenkinsfile",
+              "sectionNumber": "5.1",
+              "title": "Declarative Jenkinsfile & Ephemeral Pod Agents",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "cicd-blk-5-1-code",
+                  "blockType": "code_example",
+                  "title": "Declarative Jenkinsfile Definition",
+                  "codeLanguage": "groovy",
+                  "content": "pipeline {\n  agent { kubernetes { yaml '''...''' } }\n  options { timeout(time: 30, unit: 'MINUTES'); disableConcurrentBuilds() }\n  stages {\n    stage('Test') { steps { container('python') { sh 'pytest' } } }\n    stage('Approve') {\n      steps { timeout(time: 24, unit: 'HOURS') { input message: 'Promote to prod?' } }\n    }\n  }\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cicd-ch-6-aws-native",
+          "chapterNumber": "Chapter 6",
+          "title": "AWS-Native Delivery: CodePipeline & CodeDeploy",
+          "sections": [
+            {
+              "id": "cicd-sec-6-1-aws-delivery",
+              "sectionNumber": "6.1",
+              "title": "CodeBuild & CodeDeploy Canary Blue/Green Contract",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "cicd-blk-6-1-code",
+                  "blockType": "code_example",
+                  "title": "CodeDeploy ECS appspec.yaml Definition",
+                  "codeLanguage": "yaml",
+                  "content": "version: 0.0\nResources:\n  - TargetService:\n      Type: AWS::ECS::Service\n      Properties:\n        TaskDefinition: <TASK_DEFINITION>\n        LoadBalancerInfo:\n          ContainerName: app\n          ContainerPort: 8080\nHooks:\n  - AfterAllowTestTraffic: \"arn:aws:lambda:...:function:smoke-test\""
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cicd-part-3",
+      "partNumber": 3,
+      "title": "Part 3 \u2014 GitOps, Progressive Delivery & Infrastructure CD",
+      "subtitle": "ArgoCD GitOps, Argo Rollouts Canaries, Terraform Pipelines & Production Commandments",
+      "chapters": [
+        {
+          "id": "cicd-ch-7-argocd",
+          "chapterNumber": "Chapter 7",
+          "title": "GitOps Delivery with ArgoCD",
+          "sections": [
+            {
+              "id": "cicd-sec-7-1-app-manifest",
+              "sectionNumber": "7.1",
+              "title": "ArgoCD Application CRD & Kustomize Promotion",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "cicd-blk-7-1-code",
+                  "blockType": "code_example",
+                  "title": "ArgoCD Application Manifest",
+                  "codeLanguage": "yaml",
+                  "content": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: myapp-prod\n  namespace: argocd\nspec:\n  project: platform\n  source:\n    repoURL: https://github.com/org/deploy-config\n    targetRevision: main\n    path: apps/myapp/overlays/prod\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: myapp\n  syncPolicy:\n    automated: { prune: true, selfHeal: true }"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cicd-ch-8-rollouts",
+          "chapterNumber": "Chapter 8",
+          "title": "Progressive Delivery with Argo Rollouts",
+          "sections": [
+            {
+              "id": "cicd-sec-8-1-canary",
+              "sectionNumber": "8.1",
+              "title": "Canary Rollout & Automated Metric Analysis",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "cicd-blk-8-1-code",
+                  "blockType": "code_example",
+                  "title": "Argo Rollout & AnalysisTemplate",
+                  "codeLanguage": "yaml",
+                  "content": "apiVersion: argoproj.io/v1alpha1\nkind: Rollout\nmetadata: { name: myapp }\nspec:\n  strategy:\n    canary:\n      steps:\n        - setWeight: 10\n        - pause: { duration: 5m }\n        - analysis: { templates: [{ templateName: error-rate }] }\n        - setWeight: 100\n---\napiVersion: argoproj.io/v1alpha1\nkind: AnalysisTemplate\nmetadata: { name: error-rate }\nspec:\n  metrics:\n    - name: 5xx-ratio\n      provider:\n        prometheus:\n          address: http://prometheus.monitoring:9090\n          query: sum(rate(http_requests_total{status=~\"5..\"}[2m])) / sum(rate(http_requests_total[2m]))\n      successCondition: result[0] < 0.01"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cicd-ch-9-tf-pipeline",
+          "chapterNumber": "Chapter 9",
+          "title": "Infrastructure CD with Terraform",
+          "sections": [
+            {
+              "id": "cicd-sec-9-1-tf-workflow",
+              "sectionNumber": "9.1",
+              "title": "Terraform Plan-on-PR & Apply-on-Merge Pipeline",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 10,
+              "blocks": [
+                {
+                  "id": "cicd-blk-9-1-code",
+                  "blockType": "code_example",
+                  "title": "Terraform GitHub Actions Workflow",
+                  "codeLanguage": "yaml",
+                  "content": "name: terraform\non:\n  pull_request: { paths: [\"infra/**\"] }\n  push: { branches: [main], paths: [\"infra/**\"] }\njobs:\n  plan:\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: aws-actions/configure-aws-credentials@v4\n        with: { role-to-assume: \"arn:aws:iam::123456789012:role/tf-plan-readonly\", aws-region: ap-south-1 }\n      - run: terraform init && terraform plan -out=tfplan\n  apply:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    environment: infra-prod\n    steps:\n      - uses: actions/checkout@v4\n      - uses: aws-actions/configure-aws-credentials@v4\n        with: { role-to-assume: \"arn:aws:iam::123456789012:role/tf-apply\", aws-region: ap-south-1 }\n      - run: terraform init && terraform apply -auto-approve"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cicd-ch-10-commandments",
+          "chapterNumber": "Chapter 10",
+          "title": "The 10 Production Commandments & Tool Selection",
+          "sections": [
+            {
+              "id": "cicd-sec-10-1-list",
+              "sectionNumber": "10.1",
+              "title": "The 10 Commandments of Production CI/CD",
+              "sourceDocument": "CICD-Production-Booklet.pdf",
+              "sourcePage": 10,
+              "blocks": [
+                {
+                  "id": "cicd-blk-10-1-checklist",
+                  "blockType": "production_checklist",
+                  "title": "The 10 Commandments Audit Checklist",
+                  "content": "1. Immutable artifacts built once \u2014 SHA/digest addressed across envs.\n2. OIDC keyless cloud auth everywhere \u2014 zero stored credentials.\n3. Machine-first automated gates \u2014 unit tests, linting, scanning, policy-as-code.\n4. Progressive exposure with automatic rollback \u2014 canary weight steps + metric evaluation.\n5. Concurrency control \u2014 cancel superseded CI runs, serialize deployments.\n6. Lockfile-keyed caching for rapid build times.\n7. Job timeouts & artifact retention limits.\n8. Decoupled DB migrations (expand-and-contract pattern).\n9. Supply chain security \u2014 SBOM generation, vulnerability gates, image signing.\n10. Pipeline-as-code versioned and reviewed in Git."
                 }
               ]
             }

@@ -3,32 +3,397 @@
   "stackId": "python",
   "title": "Python for DevOps & Language Engineering Handbook",
   "subtitle": "Language Core, OS Automation, APIs, boto3, Concurrency & Real Recipes",
-  "version": "2026.1.0",
-  "description": "Source-faithful practical handbook covering Environments, Core Data Structures, Files & Context Managers, Formats, OS & CLI, Retries, HTTP APIs, boto3 AWS Automation, Concurrency, Testing, Docker, Gotchas, and Production Recipes.",
+  "version": "2026.2.0",
+  "description": "Source-faithful, production-grade reference covering Environments, Core Data Structures, Files & Context Managers, Formats, OS & CLI, Retries, HTTP APIs, boto3 AWS Automation, Concurrency, Testing, Docker, Gotchas, and 5 Real-World Recipes from Python-for-DevOps-Booklet.pdf.",
   "parts": [
     {
       "id": "py-part-1",
       "partNumber": 1,
-      "title": "The DevOps Toolkit",
-      "subtitle": "Environments, Core Language, File System, Data Formats, CLI & boto3",
+      "title": "Part 1 \u2014 The DevOps Toolkit",
+      "subtitle": "Environments, Language Core, File System, Formats, OS, CLI & boto3",
       "chapters": [
         {
           "id": "py-ch-1-env",
           "chapterNumber": "Chapter 1",
-          "title": "Environments & Language Core",
+          "title": "Environments, Dependencies & Project Hygiene",
           "sections": [
             {
               "id": "py-sec-1-1-venv",
               "sectionNumber": "1.1",
               "title": "Virtual Environments & Package Hygiene",
-              "sourceDocument": "Python for DevOps Booklet",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
               "sourcePage": 3,
               "blocks": [
                 {
+                  "id": "py-blk-1-1-cmd",
+                  "blockType": "code_example",
+                  "title": "Virtual Environment Setup & Fast Tooling",
+                  "codeLanguage": "bash",
+                  "content": "python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\\Scripts\\activate\npip install requests boto3\npip freeze > requirements.txt        # Pin exact versions for reproducible installs\npip install -r requirements.txt     # Restore anywhere\n# Modern fast alternative: uv (uv venv, uv pip install, uv run)"
+                },
+                {
                   "id": "py-blk-1-1-exp",
                   "blockType": "explanation",
-                  "title": "Virtual Environments & Modern Tooling",
-                  "content": "Never install into system Python. Use venv per project. Modern projects use pyproject.toml and fast runners like uv (uv venv, uv pip install)."
+                  "title": "Environment Isolation Doctrine",
+                  "content": "Never install packages directly into system Python. One virtual environment per project guarantees independence. Distinguish loose version ranges in pyproject.toml (compatibility bounds) from lock files / frozen requirements.txt (exact reproducible deployments in CI/CD)."
+                }
+              ]
+            },
+            {
+              "id": "py-sec-1-2-script-guard",
+              "sectionNumber": "1.2",
+              "title": "Script Execution, Shebangs & Guard Patterns",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "py-blk-1-2-code",
+                  "blockType": "code_example",
+                  "title": "Entry-Point Guard & Module Execution",
+                  "codeLanguage": "python",
+                  "content": "#!/usr/bin/env python3\nimport sys\n\ndef main():\n    print(f\"Running on Python {sys.version_info.major}.{sys.version_info.minor}\")\n\nif __name__ == \"__main__\":   # Runs when executed directly, not when imported\n    main()\n\n# CLI shortcut: python -m module (e.g. python -m http.server 8080, python -m json.tool f.json)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-2-core",
+          "chapterNumber": "Chapter 2",
+          "title": "Language Core \u2014 The 20% You Use Constantly",
+          "sections": [
+            {
+              "id": "py-sec-2-1-data-structures",
+              "sectionNumber": "2.1",
+              "title": "Essential Data Structures & Selection Criteria",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "py-blk-2-1-exp",
+                  "blockType": "explanation",
+                  "title": "Core Data Structures Overview",
+                  "content": "1. list: Ordered, mutable sequence.\n2. tuple: Immutable sequence (used for dict keys, immutable records).\n3. dict: Insertion-ordered key-value map (O(1) lookup, workhorse of Python).\n4. set: Unordered collection of unique items (O(1) membership tests via 'in')."
+                },
+                {
+                  "id": "py-blk-2-1-code",
+                  "blockType": "code_example",
+                  "title": "Comprehensions & Unpacking Patterns",
+                  "codeLanguage": "python",
+                  "content": "servers = [\"web1\", \"web2\", \"db1\"]\ntags = {\"env\": \"prod\", \"team\": \"platform\"}\n\n# Comprehensions \u2014 idiomatic transform & filter\nweb = [s for s in servers if s.startswith(\"web\")]\nupper_tags = {k: v.upper() for k, v in tags.items()}\nunique_ips = {line.split()[0] for line in log_lines}   # Set comprehension dedupes\n\n# Unpacking & swapping\nhost, port = \"10.0.0.1:22\".split(\":\")\nfirst, *rest = servers\na, b = b, a"
+                }
+              ]
+            },
+            {
+              "id": "py-sec-2-2-dicts-fstrings",
+              "sectionNumber": "2.2",
+              "title": "Dictionary Patterns, f-strings & Type Hints",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "py-blk-2-2-code",
+                  "blockType": "code_example",
+                  "title": "Safe Dict Manipulations & Formatting",
+                  "codeLanguage": "python",
+                  "content": "# Safe dict access\nenv = tags.get(\"env\", \"dev\")            # Default instead of KeyError\ntags.setdefault(\"owner\", \"unknown\")      # Insert default if missing\nmerged = {**defaults, **overrides}       # Merge dicts (or defaults | overrides in 3.9+)\n\n# f-strings formatting\nprint(f\"{host}:{port}\")\nprint(f\"{pct:.1f}%\")                      # Floating point precision\nprint(f\"{count=}\")                       # Debug shorthand: count=42\nprint(f\"{name:<20}{status:>8}\")          # Table column alignment\n\n# Iteration & generator helpers\nfor i, s in enumerate(servers, start=1): ...\nfor host, ip in zip(hosts, ips): ...\nif any(s.startswith(\"db\") for s in servers): ...     # Short-circuit evaluation\ntotal_size = sum(x[\"size\"] for x in objects)         # Generator expression (tiny RAM)"
+                },
+                {
+                  "id": "py-blk-2-2-code2",
+                  "blockType": "code_example",
+                  "title": "Dataclasses for Structured Records",
+                  "codeLanguage": "python",
+                  "content": "from dataclasses import dataclass, field\n\n@dataclass\nclass Instance:\n    id: str\n    state: str\n    tags: dict = field(default_factory=dict)   # NEVER tags: dict = {} (shared default bug!)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-3-files-paths",
+          "chapterNumber": "Chapter 3",
+          "title": "Files, Paths & Context Managers",
+          "sections": [
+            {
+              "id": "py-sec-3-1-pathlib",
+              "sectionNumber": "3.1",
+              "title": "Path Operations with pathlib & Context Managers",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "py-blk-3-1-code",
+                  "blockType": "code_example",
+                  "title": "pathlib Usage & Line-by-Line Streaming",
+                  "codeLanguage": "python",
+                  "content": "from pathlib import Path\n\ncfg = Path(\"/etc/myapp\") / \"config.yaml\"       # Joining with /\nif cfg.exists() and cfg.is_file():\n    text = cfg.read_text()                      # One-liner for small files\n\n# Stream large files line-by-line (10 GB file in tiny RAM)\nwith open(\"/var/log/app.log\") as f:\n    for line in f:\n        if \"ERROR\" in line:\n            print(line, end=\"\")"
+                }
+              ]
+            },
+            {
+              "id": "py-sec-3-2-atomic-writes",
+              "sectionNumber": "3.2",
+              "title": "Atomic File Writes & shutil Utilities",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "py-blk-3-2-code",
+                  "blockType": "code_example",
+                  "title": "Atomic Write Pattern & shutil Operations",
+                  "codeLanguage": "python",
+                  "content": "import os, tempfile, shutil\n\ndef atomic_write(path, data):\n    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))\n    with os.fdopen(fd, \"w\") as f:\n        f.write(data)\n        f.flush(); os.fsync(f.fileno())\n    os.replace(tmp, path)   # Atomic replace on same filesystem\n\n# Useful shutil tools: copy2 (preserves metadata), rmtree, disk_usage, which"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-4-formats",
+          "chapterNumber": "Chapter 4",
+          "title": "Data Formats \u2014 JSON, YAML, CSV, TOML, INI",
+          "sections": [
+            {
+              "id": "py-sec-4-1-formats",
+              "sectionNumber": "4.1",
+              "title": "JSON, YAML, CSV & TOML Processing Rules",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "py-blk-4-1-code",
+                  "blockType": "code_example",
+                  "title": "JSON & PyYAML Safe Loading",
+                  "codeLanguage": "python",
+                  "content": "import json, yaml, csv\n\n# JSON\ndata = json.loads(response_text)\nprint(json.dumps(data, indent=2, sort_keys=True))\n\n# YAML \u2014 ALWAYS use safe_load (load executes arbitrary code!)\nwith open(\"deploy.yaml\") as f:\n    docs = list(yaml.safe_load_all(f))    # Handles multi-document '---' K8s manifests\n\n# CSV \u2014 dict reader\nwith open(\"inventory.csv\", newline=\"\") as f:\n    for row in csv.DictReader(f):\n        print(row[\"hostname\"], row[\"ip\"])"
+                },
+                {
+                  "id": "py-blk-4-1-trouble",
+                  "blockType": "troubleshooting",
+                  "title": "YAML Parsing Gotchas",
+                  "content": "Watch out for unquoted boolean values: country codes like 'no' become False (the Norway problem). Quotes around strings like 'no', 'yes', 'on', 'off' are mandatory in YAML 1.1."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-5-os-sys",
+          "chapterNumber": "Chapter 5",
+          "title": "OS Interaction \u2014 subprocess, os, sys, signals",
+          "sections": [
+            {
+              "id": "py-sec-5-1-subprocess",
+              "sectionNumber": "5.1",
+              "title": "Subprocess Execution & Security",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "py-blk-5-1-code",
+                  "blockType": "code_example",
+                  "title": "Safe subprocess.run Execution Pattern",
+                  "codeLanguage": "python",
+                  "content": "import subprocess, json\n\n# PASS A LIST, NOT A STRING (prevents shell=True injection vulnerabilities)\nresult = subprocess.run(\n    [\"kubectl\", \"get\", \"pods\", \"-n\", \"prod\", \"-o\", \"json\"],\n    capture_output=True, text=True, timeout=30, check=False\n)\n\nif result.returncode != 0:\n    raise RuntimeError(f\"kubectl failed: {result.stderr.strip()}\")\n\npods = json.loads(result.stdout)"
+                },
+                {
+                  "id": "py-blk-5-1-code2",
+                  "blockType": "code_example",
+                  "title": "Signal Handling for Graceful Container Shutdown",
+                  "codeLanguage": "python",
+                  "content": "import signal, sys, logging\n\ndef shutdown(signum, frame):\n    logging.info(\"SIGTERM received; draining active connections...\")\n    sys.exit(0)\n\nsignal.signal(signal.SIGTERM, shutdown)\nsignal.signal(signal.SIGINT, shutdown)     # Ctrl-C"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-6-cli-logging",
+          "chapterNumber": "Chapter 6",
+          "title": "Building Real CLI Tools \u2014 argparse & logging",
+          "sections": [
+            {
+              "id": "py-sec-6-1-argparse-logging",
+              "sectionNumber": "6.1",
+              "title": "argparse Subcommands & Structured Logging",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "py-blk-6-1-code",
+                  "blockType": "code_example",
+                  "title": "argparse & Logging Infrastructure",
+                  "codeLanguage": "python",
+                  "content": "import argparse, logging\n\nlogging.basicConfig(\n    level=logging.INFO,\n    format=\"%(asctime)s %(levelname)s %(name)s: %(message)s\"\n)\nlog = logging.getLogger(\"deployer\")\n\nparser = argparse.ArgumentParser(description=\"Deployment CLI\")\nsub = parser.add_subparsers(dest=\"cmd\", required=True)\nd = sub.add_parser(\"deploy\")\nd.add_argument(\"service\")\nd.add_argument(\"--env\", choices=[\"dev\", \"staging\", \"prod\"], default=\"dev\")\nd.add_argument(\"--dry-run\", action=\"store_true\")\n\nargs = parser.parse_args()\nlog.info(\"deploying %s to %s (dry_run=%s)\", args.service, args.env, args.dry_run)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-7-retries",
+          "chapterNumber": "Chapter 7",
+          "title": "Errors, Retries & Robustness",
+          "sections": [
+            {
+              "id": "py-sec-7-1-exponential-backoff",
+              "sectionNumber": "7.1",
+              "title": "Exponential Backoff + Jitter Retry Algorithm",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "py-blk-7-1-code",
+                  "blockType": "code_example",
+                  "title": "Robust Retry Snippet with Backoff & Jitter",
+                  "codeLanguage": "python",
+                  "content": "import time, random, logging\n\ndef retry(fn, attempts=5, base=0.5, exc=(Exception,)):\n    for i in range(attempts):\n        try:\n            return fn()\n        except exc as e:\n            if i == attempts - 1:\n                raise\n            sleep = base * (2 ** i) + random.uniform(0, 0.3)   # Exponential backoff + jitter\n            logging.warning(\"attempt %d failed (%s); retrying in %.1fs\", i + 1, e, sleep)\n            time.sleep(sleep)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-8-http-boto3",
+          "chapterNumber": "Chapter 8",
+          "title": "HTTP, APIs & boto3 AWS Automation",
+          "sections": [
+            {
+              "id": "py-sec-8-1-requests",
+              "sectionNumber": "8.1",
+              "title": "Production HTTP Requests with Sessions & Timeouts",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "py-blk-8-1-code",
+                  "blockType": "code_example",
+                  "title": "requests Session & Exception Rules",
+                  "codeLanguage": "python",
+                  "content": "import requests\n\ns = requests.Session()                      # Reuses underlying TCP connections\ns.headers[\"Authorization\"] = f\"Bearer {token}\"\n\n# Non-negotiable rules: ALWAYS set timeout, ALWAYS call raise_for_status()\nr = s.get(\"https://api.github.com/repos/org/app/deployments\", timeout=(3, 10))\nr.raise_for_status()                        # Raises HTTPError on 4xx/5xx\ndeployments = r.json()"
+                }
+              ]
+            },
+            {
+              "id": "py-sec-8-2-boto3",
+              "sectionNumber": "8.2",
+              "title": "boto3 AWS Automation, Pagination & Errors",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "py-blk-8-2-code",
+                  "blockType": "code_example",
+                  "title": "boto3 Paginator & ClientError Handling",
+                  "codeLanguage": "python",
+                  "content": "import boto3\nfrom botocore.config import Config\nfrom botocore.exceptions import ClientError\n\nsession = boto3.Session(region_name=\"ap-south-1\")\nec2 = session.client(\"ec2\", config=Config(retries={\"mode\": \"adaptive\", \"max_attempts\": 8}))\n\n# Paginator pattern \u2014 never trust single API calls\npaginator = ec2.get_paginator(\"describe_instances\")\nfor page in paginator.paginate(Filters=[{\"Name\": \"instance-state-name\", \"Values\": [\"running\"]}]):\n    for res in page[\"Reservations\"]:\n        for inst in res[\"Instances\"]:\n            print(inst[\"InstanceId\"])"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-9-concurrency-testing",
+          "chapterNumber": "Chapter 9",
+          "title": "Concurrency, Testing & Dockerization",
+          "sections": [
+            {
+              "id": "py-sec-9-1-concurrency",
+              "sectionNumber": "9.1",
+              "title": "ThreadPoolExecutor & Asyncio Decisions",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "py-blk-9-1-code",
+                  "blockType": "code_example",
+                  "title": "ThreadPoolExecutor Parallel Probing",
+                  "codeLanguage": "python",
+                  "content": "from concurrent.futures import ThreadPoolExecutor, as_completed\nimport requests\n\ndef check(host):\n    return host, requests.get(f\"https://{host}/health\", timeout=5).ok\n\nwith ThreadPoolExecutor(max_workers=20) as pool:\n    futures = {pool.submit(check, h): h for h in hosts}\n    for fut in as_completed(futures):\n        host, ok = fut.result()\n        print(f\"{host}: {'UP' if ok else 'DOWN'}\")"
+                }
+              ]
+            },
+            {
+              "id": "py-sec-9-2-testing-docker",
+              "sectionNumber": "9.2",
+              "title": "pytest, Mocking & Production Dockerfile",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "py-blk-9-2-code",
+                  "blockType": "code_example",
+                  "title": "Production Multi-Stage Dockerfile",
+                  "codeLanguage": "dockerfile",
+                  "content": "FROM python:3.12-slim\nENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY src/ ./src/\nRUN useradd -m app\nUSER app\nCMD [\"python\", \"-m\", \"mytool.cli\"]   # JSON array exec-form passes signals to PID 1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "py-part-2",
+      "partNumber": 2,
+      "title": "Part 2 \u2014 Recipes, Q&A & Production Checklist",
+      "subtitle": "5 Pocket Recipes, DevOps Interview Q&A & Code Readiness Checklist",
+      "chapters": [
+        {
+          "id": "py-ch-10-recipes",
+          "chapterNumber": "Chapter 10",
+          "title": "Five Practical DevOps Recipes",
+          "sections": [
+            {
+              "id": "py-sec-10-1-recipes-all",
+              "sectionNumber": "10.1",
+              "title": "Production DevOps Recipes",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 11,
+              "blocks": [
+                {
+                  "id": "py-blk-10-1-code",
+                  "blockType": "code_example",
+                  "title": "Log Summarizer Recipe (sys.stdin & Counter)",
+                  "codeLanguage": "python",
+                  "content": "import re, sys\nfrom collections import Counter\n\npat = re.compile(r'^(?P<ip>\\S+) .* \"(?P<method>\\w+) (?P<path>\\S+).*\" (?P<code>\\d{3})')\ncodes, paths = Counter(), Counter()\n\nfor line in sys.stdin:\n    if m := pat.match(line):\n        codes[m[\"code\"]] += 1\n        if m[\"code\"].startswith(\"5\"):\n            paths[m[\"path\"]] += 1\n\nprint(\"status:\", dict(codes.most_common()))\nprint(\"top failing paths:\", paths.most_common(5))"
+                },
+                {
+                  "id": "py-blk-10-2-code",
+                  "blockType": "code_example",
+                  "title": "Snapshot Janitor Recipe (boto3 & Age Math)",
+                  "codeLanguage": "python",
+                  "content": "import boto3\nfrom datetime import datetime, timedelta, timezone\n\ncutoff = datetime.now(timezone.utc) - timedelta(days=30)\nec2 = boto3.client(\"ec2\")\nfor page in ec2.get_paginator(\"describe_snapshots\").paginate(OwnerIds=[\"self\"]):\n    for snap in page[\"Snapshots\"]:\n        if snap[\"StartTime\"] < cutoff:\n            print(f\"Deleting old snapshot {snap['SnapshotId']}\")\n            # ec2.delete_snapshot(SnapshotId=snap[\"SnapshotId\"])"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "py-ch-11-interview",
+          "chapterNumber": "Chapter 11",
+          "title": "DevOps Python Interview Masterclass",
+          "sections": [
+            {
+              "id": "py-sec-11-1-qa",
+              "sectionNumber": "11.1",
+              "title": "DevOps Interview Questions & Core Engineering Answers",
+              "sourceDocument": "Python-for-DevOps-Booklet.pdf",
+              "sourcePage": 12,
+              "blocks": [
+                {
+                  "id": "py-blk-11-1-q1",
+                  "blockType": "interview_question",
+                  "title": "subprocess.run list vs string with shell=True",
+                  "content": "Why pass a list to subprocess.run instead of a string with shell=True?",
+                  "metadataJson": "{\"question\": \"Why pass a list to subprocess.run instead of a string with shell=True?\", \"answer\": \"A list execs the binary directly with argv without shell parsing, preventing command injection attacks when handling external variables. shell=True routes input through /bin/sh, exposing the script to metacharacter injection (; rm -rf).\"}"
+                },
+                {
+                  "id": "py-blk-11-1-q2",
+                  "blockType": "interview_question",
+                  "title": "Graceful Shutdown in Kubernetes Containers",
+                  "content": "How do you handle graceful shutdown for a Python app running in Kubernetes?",
+                  "metadataJson": "{\"question\": \"How do you handle graceful shutdown for a Python app running in Kubernetes?\", \"answer\": \"Register a SIGTERM signal handler using signal.signal(signal.SIGTERM, handler). Upon receiving SIGTERM, stop accepting new requests, complete or safely abort in-flight work, flush logs, and exit 0 within the pod terminationGracePeriodSeconds before SIGKILL arrives.\"}"
                 }
               ]
             }

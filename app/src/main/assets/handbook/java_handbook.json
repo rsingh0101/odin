@@ -3,32 +3,336 @@
   "stackId": "java",
   "title": "DSA and Core Programming in Java \u2014 Complete Track",
   "subtitle": "Complete Track Compendium, Phases 1 to 5",
-  "version": "2026.1.0",
-  "description": "Complete track covering Memory Model, Bytecode Execution, Generics & Type Erasure, Contiguous Memory & Cache Locality, ArrayList/LinkedList, Stacks/Queues, Hashing, Trees, Heaps, Tries, Graphs, Sorting, Binary Search, DP, Greedy, Java Concurrency, Amortized Analysis, and Capstone LRU Cache.",
+  "version": "2026.2.0",
+  "description": "Complete track compendium covering JVM Memory Model, Bytecode Execution, Generics & Type Erasure, Contiguous Memory & Cache Locality, ArrayList vs LinkedList, Stacks & Queues, Hashing & HashDoS defenses, Trees, Balanced Rotations, Heaps, Tries, Graphs, Sorting & JDK TimSort, Binary Search, Divide & Conquer, Dynamic Programming, Greedy, Concurrency & JMM, Amortized Analysis, Space-Time Trade-offs, Capstone LRU Cache & Token-Bucket Rate Limiter, and Big-O Quick Reference from DSA-Java-Complete-Track-Phases1-5.pdf.",
   "parts": [
     {
       "id": "java-part-1",
       "partNumber": 1,
-      "title": "Phase 1: Core Programming Foundations",
-      "subtitle": "Memory Model, Bytecode Execution, Methods, OOP & Generics Type Erasure",
+      "title": "Phase 1 \u2014 Core Programming Foundations",
+      "subtitle": "JVM Memory Layout, Bytecode Execution, Recursion, OOP & Generics Erasure",
       "chapters": [
         {
           "id": "java-ch-1-foundations",
           "chapterNumber": "Phase 1",
-          "title": "JVM Internal Mechanics & Core Language",
+          "title": "JVM Memory Model & Execution Mechanics",
           "sections": [
             {
               "id": "java-sec-1-1-memory",
               "sectionNumber": "1.1",
               "title": "Memory Model: Stack, Heap, Reference Handles & GC",
-              "sourceDocument": "DSA Java Track Compendium",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
               "sourcePage": 1,
               "blocks": [
                 {
                   "id": "java-blk-1-1-exp",
                   "blockType": "explanation",
-                  "title": "JVM Process Memory Layout",
-                  "content": "One JVM process contains per-thread stacks holding frames (locals, freed on return, -Xss) and one shared heap holding every object (mark word, class pointer, fields; -Xmx)."
+                  "title": "JVM Process Memory Architecture",
+                  "content": "One JVM process contains per-thread stacks holding stack frames (local variables, freed on return, controlled via -Xss) and one shared heap holding every object (header of mark word + class pointer, followed by fields; -Xmx, managed by Garbage Collection). Primitives hold raw bits; reference variables hold handles to heap objects. Java always passes arguments by value \u2014 mutating an object through a copied reference modifies the shared object, while reassigning the reference variable does not."
+                },
+                {
+                  "id": "java-blk-1-1-mech",
+                  "blockType": "mechanism",
+                  "title": "Container OOMKilled Risks",
+                  "content": "Heap memory (-Xmx) is NOT total JVM memory. Metaspace, thread stacks, JIT code caches, and native buffers occupy additional memory. Setting -Xmx equal to a Kubernetes pod limit results in container OOMKilled incidents."
+                }
+              ]
+            },
+            {
+              "id": "java-sec-1-2-execution",
+              "sectionNumber": "1.2",
+              "title": "Bytecode Execution & JIT Compiler Mechanics",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "java-blk-1-2-exp",
+                  "blockType": "explanation",
+                  "title": "Bytecode & JIT Tiering",
+                  "content": "javac compiles Java source into portable bytecode. At runtime, the JVM interprets bytecode, profiles execution, and JIT-compiles hot paths into native machine code (tiered compilation C1/C2 with deoptimization rollback)."
+                }
+              ]
+            },
+            {
+              "id": "java-sec-1-5-generics",
+              "sectionNumber": "1.5",
+              "title": "Generics, Type Erasure & Primitive Memory Inflation",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "java-blk-1-5-code",
+                  "blockType": "code_example",
+                  "title": "Generics & Bounded Type Parameters",
+                  "codeLanguage": "java",
+                  "content": "List<PodSpec> specs = new ArrayList<>();          // Diamond infers type\nspecs.add(new PodSpec(\"api\", 8080));\nPodSpec first = specs.get(0);                     // No cast needed\n\n// Bounded type parameter\nstatic <T extends Comparable<T>> T max(List<T> xs) {\n    T best = xs.get(0);\n    for (T x : xs) if (x.compareTo(best) > 0) best = x;\n    return best;\n}"
+                },
+                {
+                  "id": "java-blk-1-5-mech",
+                  "blockType": "mechanism",
+                  "title": "Type Erasure & Primitive Boxed Memory Inflation",
+                  "content": "The compiler checks generic constraints and erases type parameters into raw types with checkcast bytecode. Because primitive type parameters are disallowed (List<int> is illegal), List<Integer> holds wrapper objects. Each Integer object incurs 16 bytes of header/padding overhead for 4 bytes of data payload scattered across heap memory. An int[] of 1,000,000 items requires 4 MB contiguous memory; List<Integer> requires 20 MB+ fragmented across the heap."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "java-part-2",
+      "partNumber": 2,
+      "title": "Phase 2 \u2014 Foundational Data Structures",
+      "subtitle": "Contiguous Memory, ArrayList vs LinkedList, Ring Buffers & Hashing",
+      "chapters": [
+        {
+          "id": "java-ch-2-arrays-lists",
+          "chapterNumber": "Phase 2",
+          "title": "Arrays, Dynamic Lists & Cache Locality",
+          "sections": [
+            {
+              "id": "java-sec-2-1-arrays",
+              "sectionNumber": "2.1",
+              "title": "Arrays, Strings & CPU Cache Locality",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "java-blk-2-1-exp",
+                  "blockType": "explanation",
+                  "title": "Contiguous Memory & 64-Byte Cache Lines",
+                  "content": "An array is a single contiguous heap block. Reading a[i] calculates base address + i * width in O(1) arithmetic. CPUs fetch memory in 64-byte cache lines and prefetch sequential access, making array iteration 10x-100x faster in wall-clock time than chasing scattered node pointers."
+                },
+                {
+                  "id": "java-blk-2-1-code",
+                  "blockType": "code_example",
+                  "title": "StringBuilder vs String Concatenation",
+                  "codeLanguage": "java",
+                  "content": "// BAD: s += x in loop copies whole string every pass -> O(n^2)\n// GOOD: StringBuilder growable array -> O(n)\nStringBuilder sb = new StringBuilder();\nfor (String line : lines) sb.append(line).append('\\n');\nString report = sb.toString();"
+                }
+              ]
+            },
+            {
+              "id": "java-sec-2-2-arraylist",
+              "sectionNumber": "2.2",
+              "title": "ArrayList vs LinkedList Mechanics",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "java-blk-2-2-code",
+                  "blockType": "code_example",
+                  "title": "Simplified DynamicArray Implementation",
+                  "codeLanguage": "java",
+                  "content": "final class DynamicArray {\n    private int[] data = new int[8];\n    private int size = 0;\n    void add(int v) {\n        if (size == data.length) {           // Full: grow by 1.5x and copy\n            int[] bigger = new int[data.length + (data.length >> 1)];\n            System.arraycopy(data, 0, bigger, 0, size);\n            data = bigger;\n        }\n        data[size++] = v;\n    }\n    int get(int i) { return data[i]; }\n}"
+                },
+                {
+                  "id": "java-blk-2-2-comp",
+                  "blockType": "comparison",
+                  "title": "ArrayList vs LinkedList Verdict",
+                  "content": "ArrayList: O(1) get, O(1) amortized add at end. High cache locality.\nLinkedList: Doubly linked nodes (24 extra bytes pointer overhead per element). Indexed access is an O(n) cache-miss pointer walk.\nVerdict: ArrayList wins nearly always in production."
+                }
+              ]
+            },
+            {
+              "id": "java-sec-2-3-queues",
+              "sectionNumber": "2.3",
+              "title": "Stacks, Queues & Ring Buffers",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "java-blk-2-3-code",
+                  "blockType": "code_example",
+                  "title": "ArrayDeque Stack & Queue Operations",
+                  "codeLanguage": "java",
+                  "content": "// Deque as LIFO Stack\nDeque<String> stack = new ArrayDeque<>();\nstack.push(\"a\"); stack.push(\"b\");\nstack.pop();                                    // \"b\"\n\n// Deque as FIFO Queue\nDeque<String> queue = new ArrayDeque<>();\nqueue.offer(\"job1\"); queue.offer(\"job2\");\nqueue.poll();                                   // \"job1\""
+                }
+              ]
+            },
+            {
+              "id": "java-sec-2-4-hashing",
+              "sectionNumber": "2.4",
+              "title": "Hashing Mechanics & HashMap Internals",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "java-blk-2-4-exp",
+                  "blockType": "explanation",
+                  "title": "HashMap Indexing & Java 8 Red-Black Tree Treeification",
+                  "content": "HashMap uses an array of buckets sized to powers of two, indexing via (n - 1) & hash. Collisions use chaining. In Java 8+, chains exceeding length 8 convert into Red-Black trees, capping worst-case bucket lookups at O(log n) as a HashDoS defense."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "java-part-3",
+      "partNumber": 3,
+      "title": "Phase 3 \u2014 Trees and Graphs",
+      "subtitle": "BST Traversals, AVL/Red-Black Rotations, Heaps, Tries & Graph Algorithms",
+      "chapters": [
+        {
+          "id": "java-ch-3-trees",
+          "chapterNumber": "Phase 3",
+          "title": "Trees, Heaps, Tries & Graph Search",
+          "sections": [
+            {
+              "id": "java-sec-3-1-bst",
+              "sectionNumber": "3.1",
+              "title": "Binary Trees, BSTs & Rotations",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 6,
+              "blocks": [
+                {
+                  "id": "java-blk-3-1-exp",
+                  "blockType": "explanation",
+                  "title": "BST Invariant & Degraded Trees",
+                  "content": "BST Invariant: Left subtree keys < Node key < Right subtree keys. In-order traversal yields sorted order. Sorted inputs degrade unbalanced BSTs into O(n) right-skewed chains, necessitating balanced trees (AVL / Red-Black) with rotations."
+                }
+              ]
+            },
+            {
+              "id": "java-sec-3-3-heaps",
+              "sectionNumber": "3.3",
+              "title": "Heaps, Priority Queues & Top-K Pattern",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "java-blk-3-3-code",
+                  "blockType": "code_example",
+                  "title": "Array-Backed MinHeap Implementation",
+                  "codeLanguage": "java",
+                  "content": "final class MinHeap {\n    private final int[] a = new int[1024]; private int size = 0;\n    void offer(int v) {\n        a[size] = v; int i = size++;\n        while (i > 0 && a[i] < a[(i - 1) / 2]) { swap(i, (i - 1) / 2); i = (i - 1) / 2; }\n    }\n    int poll() {\n        int top = a[0]; a[0] = a[--size]; int i = 0;\n        while (true) {\n            int l = 2 * i + 1, r = l + 1, m = i;\n            if (l < size && a[l] < a[m]) m = l;\n            if (r < size && a[r] < a[m]) m = r;\n            if (m == i) return top;\n            swap(i, m); i = m;\n        }\n    }\n    private void swap(int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }\n}"
+                }
+              ]
+            },
+            {
+              "id": "java-sec-3-5-graphs",
+              "sectionNumber": "3.5",
+              "title": "Graphs: BFS, DFS, Dijkstra & Topological Sort",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 8,
+              "blocks": [
+                {
+                  "id": "java-blk-3-5-code",
+                  "blockType": "code_example",
+                  "title": "Topological Sort (Kahn's In-Degree Queue Algorithm)",
+                  "codeLanguage": "java",
+                  "content": "static List<String> topoOrder(Map<String, List<String>> deps) {\n    Map<String, Integer> inDeg = new HashMap<>();\n    Map<String, List<String>> dependents = new HashMap<>();\n    for (String s : deps.keySet()) { inDeg.putIfAbsent(s, 0); dependents.putIfAbsent(s, new ArrayList<>()); }\n    for (var e : deps.entrySet())\n        for (String d : e.getValue()) {\n            dependents.get(d).add(e.getKey());\n            inDeg.merge(e.getKey(), 1, Integer::sum);\n        }\n    Deque<String> ready = new ArrayDeque<>();\n    inDeg.forEach((s, d) -> { if (d == 0) ready.offer(s); });\n    List<String> order = new ArrayList<>();\n    while (!ready.isEmpty()) {\n        String s = ready.poll(); order.add(s);\n        for (String dep : dependents.get(s))\n            if (inDeg.merge(dep, -1, Integer::sum) == 0) ready.offer(dep);\n    }\n    if (order.size() < inDeg.size()) throw new IllegalStateException(\"cycle detected\");\n    return order;\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "java-part-4",
+      "partNumber": 4,
+      "title": "Phase 4 \u2014 Algorithm Techniques",
+      "subtitle": "Sorting, Binary Search, Divide & Conquer, Dynamic Programming & Greedy",
+      "chapters": [
+        {
+          "id": "java-ch-4-algos",
+          "chapterNumber": "Phase 4",
+          "title": "Sorting, Binary Search & Dynamic Programming",
+          "sections": [
+            {
+              "id": "java-sec-4-1-sort",
+              "sectionNumber": "4.1",
+              "title": "Sorting Algorithms & JDK Architecture",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 10,
+              "blocks": [
+                {
+                  "id": "java-blk-4-1-exp",
+                  "blockType": "explanation",
+                  "title": "JDK Dual-Pivot Quicksort vs TimSort",
+                  "content": "Arrays.sort(int[]) uses Dual-Pivot Quicksort (fast, unstable, primitives). Arrays.sort(Object[]) uses TimSort (stable Merge Sort variant detecting existing runs). For object sorting, stability ensures equal key ordering is preserved."
+                }
+              ]
+            },
+            {
+              "id": "java-sec-4-2-bsearch",
+              "sectionNumber": "4.2",
+              "title": "Binary Search & Invariant Discipline",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 10,
+              "blocks": [
+                {
+                  "id": "java-blk-4-2-code",
+                  "blockType": "code_example",
+                  "title": "Lower-Bound Binary Search (firstAtLeast)",
+                  "codeLanguage": "java",
+                  "content": "static int firstAtLeast(int[] a, int target) {\n    int lo = 0, hi = a.length;\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;             // Overflow-safe midpoint\n        if (a[mid] >= target) hi = mid;\n        else lo = mid + 1;\n    }\n    return lo;\n}"
+                }
+              ]
+            },
+            {
+              "id": "java-sec-4-4-dp",
+              "sectionNumber": "4.4",
+              "title": "Dynamic Programming: Memoization & Tabulation",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 11,
+              "blocks": [
+                {
+                  "id": "java-blk-4-4-code",
+                  "blockType": "code_example",
+                  "title": "Fibonacci Memoization vs Tabulation",
+                  "codeLanguage": "java",
+                  "content": "// Memoization (Top-Down)\nstatic final Map<Integer, Long> memo = new HashMap<>();\nstatic long fib(int n) {\n    if (n < 2) return n;\n    return memo.computeIfAbsent(n, k -> fib(k - 1) + fib(k - 2));\n}\n\n// Tabulation (Bottom-Up, O(1) space)\nstatic long fibTab(int n) {\n    long a = 0, b = 1;\n    for (int i = 2; i <= n; i++) { long c = a + b; a = b; b = c; }\n    return n == 0 ? 0 : b;\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "java-part-5",
+      "partNumber": 5,
+      "title": "Phase 5 \u2014 Advanced Systems & Capstone",
+      "subtitle": "Concurrency, Amortized Analysis, Capstone LRU & Rate Limiter, Big-O Table",
+      "chapters": [
+        {
+          "id": "java-ch-5-concurrency-capstone",
+          "chapterNumber": "Phase 5",
+          "title": "Concurrency, Amortized Analysis & Capstone Systems",
+          "sections": [
+            {
+              "id": "java-sec-5-1-concurrency",
+              "sectionNumber": "5.1",
+              "title": "Java Concurrency, CAS & Lock Ordering",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 13,
+              "blocks": [
+                {
+                  "id": "java-blk-5-1-code",
+                  "blockType": "code_example",
+                  "title": "AtomicInteger CAS vs synchronized",
+                  "codeLanguage": "java",
+                  "content": "// Lock-Free Atomic Counter (Optimistic CAS)\nAtomicInteger hits = new AtomicInteger();\nhits.incrementAndGet();\n\n// Pessimistic Synchronization\nsynchronized void increment() { count++; }"
+                }
+              ]
+            },
+            {
+              "id": "java-sec-5-4-capstone",
+              "sectionNumber": "5.4",
+              "title": "Capstone Project: LRU Cache & Rate Limiter",
+              "sourceDocument": "DSA-Java-Complete-Track-Phases1-5.pdf",
+              "sourcePage": 14,
+              "blocks": [
+                {
+                  "id": "java-blk-5-4-code",
+                  "blockType": "code_example",
+                  "title": "LRU Cache Implementation (HashMap + Doubly Linked List)",
+                  "codeLanguage": "java",
+                  "content": "final class LRUCache<K, V> {\n    private final int capacity;\n    private final Map<K, Node<K, V>> index = new HashMap<>();\n    private final Node<K, V> head = new Node<>(null, null),\n                             tail = new Node<>(null, null);\n    V get(K k) {\n        Node<K, V> n = index.get(k);\n        if (n == null) return null;\n        unlink(n); linkFirst(n);\n        return n.val;\n    }\n    void put(K k, V v) {\n        Node<K, V> n = index.get(k);\n        if (n != null) { n.val = v; unlink(n); linkFirst(n); return; }\n        if (index.size() == capacity) {\n            Node<K, V> lru = tail.prev;\n            unlink(lru); index.remove(lru.key);\n        }\n        n = new Node<>(k, v); linkFirst(n); index.put(k, n);\n    }\n}"
                 }
               ]
             }

@@ -3,8 +3,8 @@
   "stackId": "rust",
   "title": "Rust from Zero to Advanced \u2014 Systems Programming Handbook",
   "subtitle": "Ownership, Borrowing, Traits, Lifetimes, Concurrency & Real Programs",
-  "version": "2026.1.0",
-  "description": "Complete booklet covering Cargo, Types, Ownership, Borrowing, Structs/Enums, Error Handling, Collections, Generics & Traits, Lifetimes, Closures/Iterators, Modules, Smart Pointers, Fearless Concurrency, Tokio Async, and wordfreq CLI App.",
+  "version": "2026.2.0",
+  "description": "Source-faithful, complete systems reference covering Cargo, Types, Ownership, Borrowing, Structs/Enums, Error Handling, Collections, Generics & Traits, Lifetimes, Closures/Iterators, Modules, Smart Pointers, Fearless Concurrency, Tokio Async, and wordfreq CLI App from Rust-Zero-to-Advanced-Booklet.pdf.",
   "parts": [
     {
       "id": "rust-part-1",
@@ -13,22 +13,235 @@
       "subtitle": "Cargo, Mutability, Ownership Rules, Borrowing & Slices",
       "chapters": [
         {
-          "id": "rust-ch-1-foundations",
-          "chapterNumber": "Part 1",
-          "title": "Rust Language Foundations",
+          "id": "rust-ch-1-setup",
+          "chapterNumber": "Chapter 1",
+          "title": "Setup, Cargo, and Your First Program",
           "sections": [
             {
-              "id": "rust-sec-1-4-ownership",
-              "sectionNumber": "1.4",
-              "title": "Ownership \u2014 The Core Mental Model",
-              "sourceDocument": "Rust Zero to Advanced Booklet",
+              "id": "rust-sec-1-1-cargo",
+              "sectionNumber": "1.1",
+              "title": "Toolchain Setup & Cargo Workflows",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "rust-blk-1-1-cmd",
+                  "blockType": "code_example",
+                  "title": "Cargo Scaffolding Commands",
+                  "codeLanguage": "bash",
+                  "content": "cargo new hello && cd hello      # Scaffolds new crate\ncargo run                        # Compile and execute\ncargo check                      # Fast type-check without binary generation\ncargo build --release            # Optimized production binary in target/release/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rust-ch-2-variables",
+          "chapterNumber": "Chapter 2",
+          "title": "Variables, Mutability, and Types",
+          "sections": [
+            {
+              "id": "rust-sec-2-1-mutability",
+              "sectionNumber": "2.1",
+              "title": "Immutability Default & Shadowing",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 3,
+              "blocks": [
+                {
+                  "id": "rust-blk-2-1-code",
+                  "blockType": "code_example",
+                  "title": "Default Immutability & Shadowing",
+                  "codeLanguage": "rust",
+                  "content": "fn main() {\n    let x = 5;\n    // x = 6;            // ERROR: cannot assign twice to immutable variable\n    let mut y = 5;       // `mut` enables mutation\n    y = 6;\n\n    // Shadowing rebinds name and can change type\n    let input = \"42\";\n    let input: i32 = input.trim().parse().expect(\"not a number\");\n}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rust-ch-4-ownership",
+          "chapterNumber": "Chapter 4",
+          "title": "Ownership \u2014 The Core Mental Model",
+          "sections": [
+            {
+              "id": "rust-sec-4-1-rules",
+              "sectionNumber": "4.1",
+              "title": "The Three Inviolable Rules of Ownership",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
               "sourcePage": 4,
               "blocks": [
                 {
-                  "id": "rust-blk-1-4-exp",
-                  "blockType": "explanation",
+                  "id": "rust-blk-4-1-mech",
+                  "blockType": "mechanism",
                   "title": "The Three Inviolable Rules of Ownership",
-                  "content": "1. Every value has an owner variable.\n2. When owner goes out of scope, value is dropped.\n3. Moves transfer ownership, preventing double-free with zero GC overhead."
+                  "content": "1. Every value in Rust has exactly one owner variable.\n2. When the owner goes out of scope, the value is dropped (freed).\n3. Assigning or passing a value moves ownership (for heap data) \u2014 the original variable is invalidated."
+                },
+                {
+                  "id": "rust-blk-4-1-code",
+                  "blockType": "code_example",
+                  "title": "Move Semantics vs Deep Cloning",
+                  "codeLanguage": "rust",
+                  "content": "let s1 = String::from(\"hello\");\nlet s2 = s1;                      # MOVE: Ownership transfers to s2\n// println!(\"{s1}\");              # ERROR: borrow of moved value s1\n\nlet s3 = s2.clone();              # Deep copy allocated on heap\nprintln!(\"{s2} {s3}\");            # Both valid"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rust-ch-5-borrowing",
+          "chapterNumber": "Chapter 5",
+          "title": "Borrowing & Slices",
+          "sections": [
+            {
+              "id": "rust-sec-5-1-borrow-rules",
+              "sectionNumber": "5.1",
+              "title": "Shared References, Mutable Borrows & Borrow Checker",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "rust-blk-5-1-mech",
+                  "blockType": "mechanism",
+                  "title": "The Borrowing Rules",
+                  "content": "At any point in time, you may have EITHER any number of shared references (&T) OR exactly one mutable reference (&mut T) \u2014 never both. References must always be valid and never outlive the data they point to."
+                },
+                {
+                  "id": "rust-blk-5-1-code",
+                  "blockType": "code_example",
+                  "title": "Shared and Mutable References",
+                  "codeLanguage": "rust",
+                  "content": "fn length(s: &String) -> usize { s.len() }   # Shared borrow (&T)\n\nlet mut s = String::from(\"hello\");\nlet r1 = &s;\nlet r2 = &s;                                 # Multiple readers ok\nprintln!(\"{r1} {r2}\");\n\nlet w = &mut s;                              # Mutable borrow (&mut T)\nw.push_str(\" world\");"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rust-ch-7-error-handling",
+          "chapterNumber": "Chapter 7",
+          "title": "Option, Result & The ? Operator",
+          "sections": [
+            {
+              "id": "rust-sec-7-1-result",
+              "sectionNumber": "7.1",
+              "title": "Recoverable Errors with Result & The ? Operator",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 7,
+              "blocks": [
+                {
+                  "id": "rust-blk-7-1-code",
+                  "blockType": "code_example",
+                  "title": "Error Propagation with ?",
+                  "codeLanguage": "rust",
+                  "content": "use std::fs;\n\nfn read_port(path: &str) -> Result<u16, String> {\n    let text = fs::read_to_string(path)\n        .map_err(|e| format!(\"reading {path}: {e}\"))?;   # ? unwraps Ok or returns Err\n    let port: u16 = text.trim().parse()\n        .map_err(|e| format!(\"bad port: {e}\"))?;\n    Ok(port)\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rust-part-2",
+      "partNumber": 2,
+      "title": "Part 2 \u2014 The Abstraction Toolkit",
+      "subtitle": "Generics, Traits, Lifetimes, Iterators & Smart Pointers",
+      "chapters": [
+        {
+          "id": "rust-ch-9-traits",
+          "chapterNumber": "Chapter 9",
+          "title": "Generics & Traits",
+          "sections": [
+            {
+              "id": "rust-sec-9-1-traits",
+              "sectionNumber": "9.1",
+              "title": "Static Dispatch vs Dynamic Trait Objects",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 9,
+              "blocks": [
+                {
+                  "id": "rust-blk-9-1-code",
+                  "blockType": "code_example",
+                  "title": "Static Dispatch (&impl Trait) vs Dynamic Dispatch (Box<dyn Trait>)",
+                  "codeLanguage": "rust",
+                  "content": "trait Notify { fn send(&self); }\n\n// Static Dispatch (Monomorphized at compile time)\nfn alert(n: &impl Notify) { n.send(); }\n\n// Dynamic Dispatch (vtable lookup at runtime)\nlet channels: Vec<Box<dyn Notify>> = vec![\n    Box::new(Email { to: \"ops@corp\".into() }),\n    Box::new(Slack { channel: \"alerts\".into() }),\n];"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rust-ch-11-iterators",
+          "chapterNumber": "Chapter 11",
+          "title": "Closures & Lazy Iterators",
+          "sections": [
+            {
+              "id": "rust-sec-11-1-pipelines",
+              "sectionNumber": "11.1",
+              "title": "Lazy Iterator Pipelines & Zero-Cost Abstraction",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 10,
+              "blocks": [
+                {
+                  "id": "rust-blk-11-1-code",
+                  "blockType": "code_example",
+                  "title": "Functional Iterator Chains",
+                  "codeLanguage": "rust",
+                  "content": "let nums = vec![1, 2, 3, 4, 5, 6];\nlet even_squares: Vec<i32> = nums.iter()\n    .filter(|n| *n % 2 == 0)\n    .map(|n| n * n)\n    .collect();   # Computes in single pass: [4, 16, 36]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rust-part-3",
+      "partNumber": 3,
+      "title": "Part 3 \u2014 Advanced Territory",
+      "subtitle": "Fearless Concurrency, Tokio Async & Wordfreq Project",
+      "chapters": [
+        {
+          "id": "rust-ch-13-concurrency",
+          "chapterNumber": "Chapter 13",
+          "title": "Fearless Concurrency",
+          "sections": [
+            {
+              "id": "rust-sec-13-1-threads",
+              "sectionNumber": "13.1",
+              "title": "Send/Sync Auto-Traits & Shared State (Arc + Mutex)",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 12,
+              "blocks": [
+                {
+                  "id": "rust-blk-13-1-code",
+                  "blockType": "code_example",
+                  "title": "Arc + Mutex Thread-Safe Counter",
+                  "codeLanguage": "rust",
+                  "content": "use std::sync::{Arc, Mutex};\nuse std::thread;\n\nlet counter = Arc::new(Mutex::new(0));\nlet mut handles = vec![];\nfor _ in 0..8 {\n    let counter = Arc::clone(&counter);\n    handles.push(thread::spawn(move || {\n        let mut n = counter.lock().unwrap();\n        *n += 1;\n    }));\n}\nfor h in handles { h.join().unwrap(); }"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rust-ch-15-wordfreq",
+          "chapterNumber": "Chapter 15",
+          "title": "Complete Program \u2014 wordfreq CLI Tool",
+          "sections": [
+            {
+              "id": "rust-sec-15-1-code",
+              "sectionNumber": "15.1",
+              "title": "Complete Word Frequency Application",
+              "sourceDocument": "Rust-Zero-to-Advanced-Booklet.pdf",
+              "sourcePage": 13,
+              "blocks": [
+                {
+                  "id": "rust-blk-15-1-code",
+                  "blockType": "code_example",
+                  "title": "wordfreq Application Implementation",
+                  "codeLanguage": "rust",
+                  "content": "use anyhow::{Context, Result};\nuse std::collections::HashMap;\nuse std::{env, fs};\n\nfn count_words(text: &str) -> HashMap<String, usize> {\n    let mut counts = HashMap::new();\n    for word in text.split_whitespace() {\n        let cleaned: String = word.chars()\n            .filter(|c| c.is_alphanumeric())\n            .collect::<String>()\n            .to_lowercase();\n        if !cleaned.is_empty() {\n            *counts.entry(cleaned).or_insert(0) += 1;\n        }\n    }\n    counts\n}\n\nfn main() -> Result<()> {\n    let path = env::args().nth(1).context(\"usage: wordfreq <file>\")?;\n    let text = fs::read_to_string(&path).with_context(|| format!(\"reading {path}\"))?;\n    let counts = count_words(&text);\n    println!(\"{} unique words\", counts.len());\n    Ok(())\n}"
                 }
               ]
             }
