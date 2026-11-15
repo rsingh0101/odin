@@ -1,0 +1,54 @@
+{
+  "id": "terraform-handbook",
+  "stackId": "terraform",
+  "title": "Terraform Production Engineering Handbook",
+  "subtitle": "Setups, Architectures & Best Practices on AWS",
+  "version": "2026.1.0",
+  "description": "Production-grade reference covering Mental Model, Stack Architecture, State Surgery, Module Craft, Language Patterns, Worked Network & OIDC Setups, Multi-Account, Secrets, Testing, and Field Wisdom.",
+  "parts": [
+    {
+      "id": "tf-part-1",
+      "partNumber": 1,
+      "title": "Mental Model & Repository Architecture",
+      "subtitle": "Desired-State Compilation, Blast Radius & Layered Stack Strategy",
+      "chapters": [
+        {
+          "id": "tf-ch-1-mental-model",
+          "chapterNumber": "Chapter 1",
+          "title": "Mental Model & Compiler Mechanics",
+          "sections": [
+            {
+              "id": "tf-sec-1-1-compiler",
+              "sectionNumber": "1.1",
+              "title": "The Desired-State Compiler & Execution Graph",
+              "sourceDocument": "Terraform Production Booklet",
+              "sourcePage": 1,
+              "verificationNote": "Source-faithful compilation mechanics & workflow steps.",
+              "blocks": [
+                {
+                  "id": "tf-blk-1-1-exp",
+                  "blockType": "explanation",
+                  "title": "Terraform as a Desired-State Compiler",
+                  "content": "Terraform is a desired-state compiler: HCL declares the goal, state records what Terraform believes exists (mapping addresses like aws_vpc.main to real IDs), and plan is the three-way diff between config, state, and reality (it refreshes real attributes first). apply executes the plan by walking the dependency graph \u2014 resources with no dependency edges apply in parallel."
+                },
+                {
+                  "id": "tf-blk-1-1-mech",
+                  "blockType": "mechanism",
+                  "title": "Core Operational Consequences",
+                  "content": "1. The plan is the product: Everything funnels toward one thing \u2014 a reviewed plan whose blast radius a human can reason about. Any structure that produces 500-line plans for a one-line change is a structural bug.\n2. State is a database, not a file: Contains resource IDs and every attribute \u2014 including generated passwords and certificate keys. It must be remote, locked, encrypted, versioned, and access-controlled.\n3. apply is non-transactional: A mid-apply failure leaves partial infrastructure with consistent state; the fix is almost always fix-and-re-apply, not manual surgery."
+                },
+                {
+                  "id": "tf-blk-1-1-cmd",
+                  "blockType": "code_example",
+                  "title": "The Production Execution Loop",
+                  "codeLanguage": "bash",
+                  "content": "terraform init      # backend + providers + modules\nterraform plan -out=tfplan     # review THIS\nterraform apply tfplan         # apply EXACTLY the reviewed plan"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

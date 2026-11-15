@@ -1,0 +1,218 @@
+{
+  "id": "aws-handbook",
+  "stackId": "aws",
+  "title": "AWS Production Engineering Handbook",
+  "subtitle": "Foundations, IAM, Networking, Compute, Scenarios & DevOps Interview Prep",
+  "version": "2026.1.0",
+  "description": "Complete production engineering reference for Amazon Web Services covering Core Infrastructure, IAM Deep Dive, VPC Networking, Compute & Serverless, Architecture Scenarios, Payments Migration, and DevOps Interview Masterclass.",
+  "parts": [
+    {
+      "id": "aws-part-1",
+      "partNumber": 1,
+      "title": "AWS Foundations & Core Architecture",
+      "subtitle": "Global Infrastructure, Multi-Account Structure & Core Services",
+      "chapters": [
+        {
+          "id": "aws-ch-1-infra",
+          "chapterNumber": "Chapter 1",
+          "title": "Global Infrastructure & Organization Strategy",
+          "sections": [
+            {
+              "id": "aws-sec-1-1-global",
+              "sectionNumber": "1.1",
+              "title": "Regions, Availability Zones & Edge Infrastructure",
+              "sourceDocument": "AWS Production Engineering Handbook Vol. 1",
+              "sourcePage": 1,
+              "verificationNote": "Source-faithful AWS global infrastructure specification.",
+              "blocks": [
+                {
+                  "id": "aws-blk-1-1-exp",
+                  "blockType": "explanation",
+                  "title": "Regions & Fault Domains",
+                  "content": "An AWS Region is a physical geographic location with multiple isolated Availability Zones (AZs). Each AZ consists of one or more discrete data centers with redundant power, networking, and connectivity. AZs in a Region are connected via low-latency, high-throughput fiber optic links (< 2ms RTT). Design for multi-AZ fault tolerance to survive data center outages."
+                },
+                {
+                  "id": "aws-blk-1-1-arch",
+                  "blockType": "architecture",
+                  "title": "AWS Control Plane vs Data Plane Architecture",
+                  "content": "The Control Plane manages configuration changes (e.g., CreateBucket, RunInstances API calls) and distributes state. The Data Plane delivers actual runtime throughput (e.g., S3 GET/PUT operations, EC2 packet routing). Data planes are designed to operate independently during control plane impairment (static stability principle)."
+                }
+              ]
+            },
+            {
+              "id": "aws-sec-1-2-orgs",
+              "sectionNumber": "1.2",
+              "title": "AWS Organizations & Multi-Account Landing Zones",
+              "sourceDocument": "AWS Production Engineering Handbook Vol. 1",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "aws-blk-1-2-exp",
+                  "blockType": "explanation",
+                  "title": "Organizational Unit (OU) Hierarchy",
+                  "content": "Multi-account isolation is mandatory for security and blast radius control. Structure accounts into OUs: Root -> Core (Security, Log Archive) -> Infrastructure (Network, Shared Services) -> Workloads (Prod, Staging, Dev) -> Sandbox."
+                },
+                {
+                  "id": "aws-blk-1-2-code",
+                  "blockType": "code_example",
+                  "title": "Service Control Policy (SCP) Denying Unapproved Regions",
+                  "codeLanguage": "json",
+                  "content": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Sid\": \"DenyNonApprovedRegions\",\n    \"Effect\": \"Deny\",\n    \"NotAction\": [\"iam:*\", \"sts:*\", \"route53:*\", \"cloudfront:*\"],\n    \"Resource\": \"*\",\n    \"Condition\": {\n      \"StringNotEquals\": {\n        \"aws:RequestedRegion\": [\"ap-south-1\", \"us-east-1\"]\n      }\n    }\n  }]\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aws-part-2",
+      "partNumber": 2,
+      "title": "IAM Deep Dive & Access Security",
+      "subtitle": "Policy Evaluation Logic, OIDC, Roles, KMS & Keyless Access",
+      "chapters": [
+        {
+          "id": "aws-ch-2-iam",
+          "chapterNumber": "Chapter 2",
+          "title": "IAM Policy Evaluation Engine",
+          "sections": [
+            {
+              "id": "aws-sec-2-1-evaluation",
+              "sectionNumber": "2.1",
+              "title": "IAM Policy Evaluation Logic & Decision Tree",
+              "sourceDocument": "AWS Production Engineering Handbook Vol. 2",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "aws-blk-2-1-mech",
+                  "blockType": "mechanism",
+                  "title": "The IAM Decision Logic",
+                  "content": "1. Default Deny: All requests are implicitly denied by default.\n2. Explicit Deny Overrides Everything: If any policy (Identity, Resource, SCP, Permission Boundary) returns Deny, the decision is DENIED.\n3. Explicit Allow Required: In the absence of an explicit Deny, at least one explicit Allow is required."
+                },
+                {
+                  "id": "aws-blk-2-1-code",
+                  "blockType": "code_example",
+                  "title": "IAM AssumeRole Policy for OIDC GitHub Actions",
+                  "codeLanguage": "json",
+                  "content": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Principal\": {\n      \"Federated\": \"arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com\"\n    },\n    \"Action\": \"sts:AssumeRoleWithWebIdentity\",\n    \"Condition\": {\n      \"StringEquals\": {\n        \"token.actions.githubusercontent.com:aud\": \"sts.amazonaws.com\"\n      },\n      \"StringLike\": {\n        \"token.actions.githubusercontent.com:sub\": \"repo:org/repo:ref:refs/heads/main\"\n      }\n    }\n  }]\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aws-part-3",
+      "partNumber": 3,
+      "title": "VPC Networking & Traffic Engineering",
+      "subtitle": "VPCs, Subnets, Transit Gateway, PrivateLink & Route 53",
+      "chapters": [
+        {
+          "id": "aws-ch-3-networking",
+          "chapterNumber": "Chapter 3",
+          "title": "VPC Architecture & Interconnects",
+          "sections": [
+            {
+              "id": "aws-sec-3-1-vpc",
+              "sectionNumber": "3.1",
+              "title": "VPC Subnetting, Route Tables & Gateways",
+              "sourceDocument": "AWS Production Engineering Handbook Vol. 3",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "aws-blk-3-1-exp",
+                  "blockType": "explanation",
+                  "title": "Public vs Private Subnet Mechanics",
+                  "content": "A public subnet contains a route entry destination 0.0.0.0/0 target Internet Gateway (IGW) and assigns public IP addresses. A private subnet routes 0.0.0.0/0 to a NAT Gateway or handles internal traffic exclusively via VPC Endpoints."
+                },
+                {
+                  "id": "aws-blk-3-1-comp",
+                  "blockType": "comparison",
+                  "title": "Gateway Endpoints vs Interface Endpoints (PrivateLink)",
+                  "content": "Gateway Endpoints (S3, DynamoDB) modify Route Tables, incur NO hourly or data charges, and operate at the network layer.\nInterface Endpoints (SQS, SNS, ECR, KMS) create ENIs in subnets, use Private DNS, incur hourly + per-GB data processing fees."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aws-part-4",
+      "partNumber": 4,
+      "title": "Compute, Containers & Serverless",
+      "subtitle": "EC2 Nitro, EKS, ECS Fargate & Lambda Architecture",
+      "chapters": [
+        {
+          "id": "aws-ch-4-compute",
+          "chapterNumber": "Chapter 4",
+          "title": "Container & Compute Architecture",
+          "sections": [
+            {
+              "id": "aws-sec-4-1-containers",
+              "sectionNumber": "4.1",
+              "title": "ECS Fargate vs EKS Production Strategy",
+              "sourceDocument": "AWS Production Engineering Handbook Vol. 4",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "aws-blk-4-1-exp",
+                  "blockType": "explanation",
+                  "title": "Fargate Serverless Compute Mechanics",
+                  "content": "AWS Fargate offloads EC2 instance provisioning, patching, and daemon management. Each task runs in its own isolated microVM (Firecracker). Elastic Network Interfaces (awsvpc networking mode) grant every task full VPC routing and Security Group isolation."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aws-part-5",
+      "partNumber": 5,
+      "title": "Production Scenarios & Interview Q&A",
+      "subtitle": "Architecture Scenarios, Payments Migration & AWS DevOps Masterclass",
+      "chapters": [
+        {
+          "id": "aws-ch-5-scenarios",
+          "chapterNumber": "Chapter 5",
+          "title": "Production Architecture Scenarios",
+          "sections": [
+            {
+              "id": "aws-sec-5-1-payments",
+              "sectionNumber": "5.1",
+              "title": "GCP to AWS Payments Platform Migration Case Study",
+              "sourceDocument": "GCP-to-AWS Payments Platform Guide",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "aws-blk-5-1-exp",
+                  "blockType": "architecture",
+                  "title": "High-Availability Multi-Region Payment Architecture",
+                  "content": "Active-Active dual-region deployment using DynamoDB Global Tables, Route 53 Application Recovery Controller (ARC) for failover routing, KMS multi-region keys, and SQS FIFO queues for transactional event processing."
+                }
+              ]
+            },
+            {
+              "id": "aws-sec-5-2-interview",
+              "sectionNumber": "5.2",
+              "title": "AWS Production DevOps Interview Q&A",
+              "sourceDocument": "AWS DevOps Interview Booklet",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "aws-blk-5-2-q1",
+                  "blockType": "interview_question",
+                  "title": "Troubleshooting High Latency on ALB",
+                  "content": "How do you isolate whether high latency is coming from ALB or target ECS tasks?",
+                  "metadataJson": "{\"question\": \"How do you isolate whether high latency is coming from ALB or target ECS tasks?\", \"answer\": \"Check ALB access logs for target_processing_time vs response_processing_time vs request_processing_time. If target_processing_time is high, the backend container/DB is slow. If request_processing_time is high, client upload is slow. If response_processing_time is high, client download is bottlenecked.\"}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

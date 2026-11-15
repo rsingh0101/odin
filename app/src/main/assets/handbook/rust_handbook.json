@@ -1,0 +1,40 @@
+{
+  "id": "rust-handbook",
+  "stackId": "rust",
+  "title": "Rust from Zero to Advanced \u2014 Systems Programming Handbook",
+  "subtitle": "Ownership, Borrowing, Traits, Lifetimes, Concurrency & Real Programs",
+  "version": "2026.1.0",
+  "description": "Complete booklet covering Cargo, Types, Ownership, Borrowing, Structs/Enums, Error Handling, Collections, Generics & Traits, Lifetimes, Closures/Iterators, Modules, Smart Pointers, Fearless Concurrency, Tokio Async, and wordfreq CLI App.",
+  "parts": [
+    {
+      "id": "rust-part-1",
+      "partNumber": 1,
+      "title": "Part 1 \u2014 Foundations",
+      "subtitle": "Cargo, Mutability, Ownership Rules, Borrowing & Slices",
+      "chapters": [
+        {
+          "id": "rust-ch-1-foundations",
+          "chapterNumber": "Part 1",
+          "title": "Rust Language Foundations",
+          "sections": [
+            {
+              "id": "rust-sec-1-4-ownership",
+              "sectionNumber": "1.4",
+              "title": "Ownership \u2014 The Core Mental Model",
+              "sourceDocument": "Rust Zero to Advanced Booklet",
+              "sourcePage": 4,
+              "blocks": [
+                {
+                  "id": "rust-blk-1-4-exp",
+                  "blockType": "explanation",
+                  "title": "The Three Inviolable Rules of Ownership",
+                  "content": "1. Every value has an owner variable.\n2. When owner goes out of scope, value is dropped.\n3. Moves transfer ownership, preventing double-free with zero GC overhead."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

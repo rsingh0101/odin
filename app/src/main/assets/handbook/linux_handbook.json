@@ -1,0 +1,77 @@
+{
+  "id": "linux-handbook",
+  "stackId": "linux",
+  "title": "Linux Core Architecture & Systems Engineering Handbook",
+  "subtitle": "Kernel Internals, Process Tree, Virtual Memory, Storage, Disk Engineering & Command Reference",
+  "version": "2026.1.0",
+  "description": "Comprehensive Linux systems engineering reference covering Kernel Architecture, System Calls, VFS, Ext4/XFS File Systems, Block I/O, Scheduler, Namespaces, cgroups v2, Network Stack, Memory Management (page cache, anonymous memory, swapping, OOM killer), and Command Reference.",
+  "parts": [
+    {
+      "id": "linux-part-1",
+      "partNumber": 1,
+      "title": "Kernel Architecture & Process Subsystem",
+      "subtitle": "System Calls, Process Execution, Signals, CFS Scheduler & Namespaces",
+      "chapters": [
+        {
+          "id": "linux-ch-1-kernel",
+          "chapterNumber": "Chapter 1",
+          "title": "Kernel Mode & System Call Mechanics",
+          "sections": [
+            {
+              "id": "linux-sec-1-1-syscalls",
+              "sectionNumber": "1.1",
+              "title": "User Space vs Kernel Space & System Call Entry",
+              "sourceDocument": "Linux Internals Complete Course",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "linux-blk-1-1-exp",
+                  "blockType": "explanation",
+                  "title": "CPU Ring 0 vs Ring 3 Privilege Levels",
+                  "content": "Linux runs user applications in CPU Ring 3 (unprivileged) and the kernel in Ring 0 (privileged). System calls (sysenter / syscall instructions) transition CPU execution mode safely from Ring 3 to Ring 0 via the kernel vector table, validating user pointers before accessing hardware."
+                },
+                {
+                  "id": "linux-blk-1-1-cmd",
+                  "blockType": "code_example",
+                  "title": "Strace System Call Inspection",
+                  "codeLanguage": "bash",
+                  "content": "strace -c -p <PID>                  # System call frequency & latency summary\nstrace -e trace=openat,read,write ls   # Filter specific file system calls"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linux-part-2",
+      "partNumber": 2,
+      "title": "Memory Subsystem & Storage Engineering",
+      "subtitle": "Virtual Memory, Page Cache, Swap, Ext4/XFS & Disk I/O Performance",
+      "chapters": [
+        {
+          "id": "linux-ch-2-memory",
+          "chapterNumber": "Chapter 2",
+          "title": "Virtual Memory & Page Cache",
+          "sections": [
+            {
+              "id": "linux-sec-2-1-pagecache",
+              "sectionNumber": "2.1",
+              "title": "Page Cache, Dirty Pages & Flush Daemon (wb_work)",
+              "sourceDocument": "Linux Disk Engineering Booklet",
+              "sourcePage": 5,
+              "blocks": [
+                {
+                  "id": "linux-blk-2-1-mech",
+                  "blockType": "mechanism",
+                  "title": "Dirty Page Writeback Mechanics",
+                  "content": "Writes to disk files modify pages in RAM (Page Cache) marked as 'dirty'. Kernel background worker threads (flusher threads) asynchronously sync dirty pages to block storage based on /proc/sys/vm/dirty_background_ratio and dirty_ratio thresholds."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

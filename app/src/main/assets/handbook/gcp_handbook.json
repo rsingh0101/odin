@@ -1,0 +1,40 @@
+{
+  "id": "gcp-handbook",
+  "stackId": "gcp",
+  "title": "Google Cloud Platform Production Engineering Handbook",
+  "subtitle": "GCP Infrastructure, IAM, GKE, VPC, Cloud Run & Multi-Cloud Payments",
+  "version": "2026.1.0",
+  "description": "Production Google Cloud Platform reference covering Projects & Resource Hierarchy, IAM & Workload Identity, VPC Networks, GKE Autopilot, Cloud Run, Cloud Spanner/SQL, Pub/Sub, and Multi-Cloud Interop with AWS.",
+  "parts": [
+    {
+      "id": "gcp-part-1",
+      "partNumber": 1,
+      "title": "GCP Architecture & Core Platform",
+      "subtitle": "Resource Hierarchy, IAM, VPC & Workload Identity",
+      "chapters": [
+        {
+          "id": "gcp-ch-1-hierarchy",
+          "chapterNumber": "Chapter 1",
+          "title": "GCP Resource Organization & IAM",
+          "sections": [
+            {
+              "id": "gcp-sec-1-1-org",
+              "sectionNumber": "1.1",
+              "title": "Organization -> Folders -> Projects Structure",
+              "sourceDocument": "GCP Production Guide",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "gcp-blk-1-1-exp",
+                  "blockType": "explanation",
+                  "title": "GCP Resource Hierarchy & Inheritance",
+                  "content": "All GCP resources are owned by Projects. Projects are organized inside Folders under one root Organization node. IAM permissions and Org Policies inherit downwards through the tree."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

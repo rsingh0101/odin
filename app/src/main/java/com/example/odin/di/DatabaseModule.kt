@@ -8,6 +8,8 @@ import com.example.odin.core.database.ProgressDao
 import com.example.odin.core.database.UpdatesDao
 import com.example.odin.core.database.SourcesDao
 import com.example.odin.core.database.ChatDao
+import com.example.odin.core.database.HandbookDao
+import com.example.odin.core.database.HandbookProgressDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,7 +30,10 @@ object DatabaseModule {
             context,
             OdinDatabase::class.java,
             "odin_database"
-        ).build()
+        )
+            .addMigrations(OdinDatabase.MIGRATION_2_3)
+            .fallbackToDestructiveMigrationOnDowngrade()
+            .build()
     }
 
     @Provides
@@ -45,4 +50,10 @@ object DatabaseModule {
 
     @Provides
     fun provideChatDao(db: OdinDatabase): ChatDao = db.chatDao()
+
+    @Provides
+    fun provideHandbookDao(db: OdinDatabase): HandbookDao = db.handbookDao()
+
+    @Provides
+    fun provideHandbookProgressDao(db: OdinDatabase): HandbookProgressDao = db.handbookProgressDao()
 }

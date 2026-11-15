@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Network Topology Nodes & Connections -->
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M50,15 A12,12 0 1,0 50,39 A12,12 0 1,0 50,15 Z M20,65 A12,12 0 1,0 20,89 A12,12 0 1,0 20,65 Z M80,65 A12,12 0 1,0 80,89 A12,12 0 1,0 80,65 Z" />
+    <path
+        android:fillColor="#3F51B5"
+        android:pathData="M47,35 L23,67 L28,71 L52,39 Z M53,35 L77,67 L72,71 L48,39 Z M28,74 L72,74 L72,80 L28,80 Z" />
+</vector>

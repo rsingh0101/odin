@@ -1,42 +1,56 @@
 {
   "schema": 1,
   "baselineVersion": "2026.11.1",
-  "packs": ["linux", "git", "python", "go", "aws", "gcp", "kubernetes", "security"],
+  "packs": [
+    "terraform",
+    "python",
+    "java",
+    "rust",
+    "cicd",
+    "aws",
+    "gcp",
+    "kubernetes",
+    "linux",
+    "git",
+    "go",
+    "security"
+  ],
   "notes": "Feed URLs are well-known official endpoints but were not live-tested. The app must tolerate failures, redirects and format changes, and must only fetch hosts listed here.",
   "stacks": {
-    "linux": {
-      "officialDocs": ["https://www.kernel.org/doc/html/latest/", "https://man7.org/linux/man-pages/"],
+    "terraform": {
+      "officialDocs": ["https://developer.hashicorp.com/terraform/docs"],
       "releaseSources": [
-        {"name": "Linux kernel releases", "kind": "json", "url": "https://www.kernel.org/releases.json"}
-      ]
-    },
-    "git": {
-      "officialDocs": ["https://git-scm.com/docs"],
-      "releaseSources": [
-        {"name": "Git tags", "kind": "atom", "url": "https://github.com/git/git/tags.atom"},
-        {"name": "Git release notes", "kind": "html", "url": "https://github.com/git/git/tree/master/Documentation/RelNotes"}
+        {"name": "Terraform releases", "kind": "json", "url": "https://api.github.com/repos/hashicorp/terraform/releases"}
       ]
     },
     "python": {
       "officialDocs": ["https://docs.python.org/3/"],
       "releaseSources": [
-        {"name": "CPython tags", "kind": "atom", "url": "https://github.com/python/cpython/tags.atom"},
-        {"name": "What's New", "kind": "html", "url": "https://docs.python.org/3/whatsnew/"}
+        {"name": "CPython tags", "kind": "atom", "url": "https://github.com/python/cpython/tags.atom"}
       ]
     },
-    "go": {
-      "officialDocs": ["https://go.dev/doc/"],
+    "java": {
+      "officialDocs": ["https://docs.oracle.com/en/java/"],
       "releaseSources": [
-        {"name": "Go downloads (JSON)", "kind": "json", "url": "https://go.dev/dl/?mode=json"},
-        {"name": "Go blog", "kind": "atom", "url": "https://go.dev/blog/feed.atom"},
-        {"name": "Go release history", "kind": "html", "url": "https://go.dev/doc/devel/release"}
+        {"name": "Open JDK releases", "kind": "json", "url": "https://api.github.com/repos/openjdk/jdk/releases"}
+      ]
+    },
+    "rust": {
+      "officialDocs": ["https://doc.rust-lang.org/book/"],
+      "releaseSources": [
+        {"name": "Rust releases", "kind": "json", "url": "https://api.github.com/repos/rust-lang/rust/releases"}
+      ]
+    },
+    "cicd": {
+      "officialDocs": ["https://docs.github.com/en/actions", "https://argo-cd.readthedocs.io/"],
+      "releaseSources": [
+        {"name": "ArgoCD releases", "kind": "json", "url": "https://api.github.com/repos/argoproj/argo-cd/releases"}
       ]
     },
     "aws": {
       "officialDocs": ["https://docs.aws.amazon.com/"],
       "releaseSources": [
-        {"name": "AWS What's New", "kind": "rss", "url": "https://aws.amazon.com/about-aws/whats-new/recent/feed/"},
-        {"name": "AWS News Blog", "kind": "rss", "url": "https://aws.amazon.com/blogs/aws/feed/"}
+        {"name": "AWS What's New", "kind": "rss", "url": "https://aws.amazon.com/about-aws/whats-new/recent/feed/"}
       ]
     },
     "gcp": {
@@ -48,16 +62,31 @@
     "kubernetes": {
       "officialDocs": ["https://kubernetes.io/docs/"],
       "releaseSources": [
-        {"name": "Kubernetes releases", "kind": "atom", "url": "https://github.com/kubernetes/kubernetes/releases.atom"},
-        {"name": "Kubernetes blog", "kind": "rss", "url": "https://kubernetes.io/feed.xml"},
-        {"name": "Kubernetes release pages", "kind": "html", "url": "https://kubernetes.io/releases/"}
+        {"name": "Kubernetes releases", "kind": "atom", "url": "https://github.com/kubernetes/kubernetes/releases.atom"}
+      ]
+    },
+    "linux": {
+      "officialDocs": ["https://www.kernel.org/doc/html/latest/"],
+      "releaseSources": [
+        {"name": "Linux kernel releases", "kind": "json", "url": "https://www.kernel.org/releases.json"}
+      ]
+    },
+    "git": {
+      "officialDocs": ["https://git-scm.com/docs"],
+      "releaseSources": [
+        {"name": "Git tags", "kind": "atom", "url": "https://github.com/git/git/tags.atom"}
+      ]
+    },
+    "go": {
+      "officialDocs": ["https://go.dev/doc/"],
+      "releaseSources": [
+        {"name": "Go downloads (JSON)", "kind": "json", "url": "https://go.dev/dl/?mode=json"}
       ]
     },
     "security": {
-      "officialDocs": ["https://owasp.org/Top10/", "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"],
+      "officialDocs": ["https://owasp.org/Top10/"],
       "releaseSources": [
-        {"name": "CISA Known Exploited Vulnerabilities", "kind": "json", "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"},
-        {"name": "Krebs on Security", "kind": "rss", "url": "https://krebsonsecurity.com/feed/"}
+        {"name": "CISA Known Exploited Vulnerabilities", "kind": "json", "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"}
       ]
     }
   }

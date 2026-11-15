@@ -1,0 +1,41 @@
+{
+  "id": "cicd-handbook",
+  "stackId": "cicd",
+  "title": "CI/CD in Production \u2014 Pipeline Engineering Reference",
+  "subtitle": "Real Configs: GitHub Actions, GitLab CI, Jenkins, CodePipeline, ArgoCD, Terraform",
+  "version": "2026.1.0",
+  "description": "Production configuration reference covering GitHub Actions, OIDC Keyless Auth, Container Builds with SBOM/Cosign, GitLab CI, Jenkins Pipelines, AWS CodePipeline/CodeDeploy, ArgoCD GitOps, Argo Rollouts Canaries, Terraform Pipelines, and 10 Production Commandments.",
+  "parts": [
+    {
+      "id": "cicd-part-1",
+      "partNumber": 1,
+      "title": "Reference Pipelines & Keyless Security",
+      "subtitle": "GitHub Actions, OIDC Keyless Auth, Container Build Hygiene & Signing",
+      "chapters": [
+        {
+          "id": "cicd-ch-1-gha",
+          "chapterNumber": "Chapter 1",
+          "title": "GitHub Actions Reference Pipeline",
+          "sections": [
+            {
+              "id": "cicd-sec-1-1-workflow",
+              "sectionNumber": "1.1",
+              "title": "GitHub Actions Reference Production Workflow",
+              "sourceDocument": "CI/CD Production Booklet",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "cicd-blk-1-1-code",
+                  "blockType": "code_example",
+                  "title": "Production GitHub Actions Workflow",
+                  "codeLanguage": "yaml",
+                  "content": "name: ci-cd\non:\n  push:\n    branches: [main]\npermissions:\n  contents: read\n  id-token: write"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

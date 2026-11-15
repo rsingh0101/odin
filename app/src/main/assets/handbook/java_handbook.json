@@ -1,0 +1,40 @@
+{
+  "id": "java-handbook",
+  "stackId": "java",
+  "title": "DSA and Core Programming in Java \u2014 Complete Track",
+  "subtitle": "Complete Track Compendium, Phases 1 to 5",
+  "version": "2026.1.0",
+  "description": "Complete track covering Memory Model, Bytecode Execution, Generics & Type Erasure, Contiguous Memory & Cache Locality, ArrayList/LinkedList, Stacks/Queues, Hashing, Trees, Heaps, Tries, Graphs, Sorting, Binary Search, DP, Greedy, Java Concurrency, Amortized Analysis, and Capstone LRU Cache.",
+  "parts": [
+    {
+      "id": "java-part-1",
+      "partNumber": 1,
+      "title": "Phase 1: Core Programming Foundations",
+      "subtitle": "Memory Model, Bytecode Execution, Methods, OOP & Generics Type Erasure",
+      "chapters": [
+        {
+          "id": "java-ch-1-foundations",
+          "chapterNumber": "Phase 1",
+          "title": "JVM Internal Mechanics & Core Language",
+          "sections": [
+            {
+              "id": "java-sec-1-1-memory",
+              "sectionNumber": "1.1",
+              "title": "Memory Model: Stack, Heap, Reference Handles & GC",
+              "sourceDocument": "DSA Java Track Compendium",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "java-blk-1-1-exp",
+                  "blockType": "explanation",
+                  "title": "JVM Process Memory Layout",
+                  "content": "One JVM process contains per-thread stacks holding frames (locals, freed on return, -Xss) and one shared heap holding every object (mark word, class pointer, fields; -Xmx)."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

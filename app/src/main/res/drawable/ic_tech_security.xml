@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Shield Container -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M50,10 L85,25 L85,55 C85,75 70,90 50,96 C30,90 15,75 15,55 L15,25 Z" />
+    <!-- Lock Inside Shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,50 L40,42 C40,36 44,32 50,32 C56,32 60,36 60,42 L60,50 L64,50 L64,74 L36,74 L36,50 Z M46,50 L54,50 L54,42 C54,39 52,37 50,37 C48,37 46,39 46,42 Z" />
+</vector>

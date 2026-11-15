@@ -1,0 +1,47 @@
+{
+  "id": "go-handbook",
+  "stackId": "go",
+  "title": "Go Systems & Microservices Engineering Handbook",
+  "subtitle": "Concurrency, Goroutines, Channels, Interfaces, Memory & HTTP Microservices",
+  "version": "2026.1.0",
+  "description": "Production Go handbook covering Goroutines, M:N Scheduler (GOMAXPROCS), Channels, Select, Mutexes, Interfaces & Value/Pointer Receivers, Slices & Memory Allocation, Context Cancellation, HTTP Microservices, and pprof Profiling.",
+  "parts": [
+    {
+      "id": "go-part-1",
+      "partNumber": 1,
+      "title": "Go Concurrency & Language Fundamentals",
+      "subtitle": "Goroutines, Channels, Select, Memory Model & Interfaces",
+      "chapters": [
+        {
+          "id": "go-ch-1-concurrency",
+          "chapterNumber": "Chapter 1",
+          "title": "Goroutines & Channel Mechanics",
+          "sections": [
+            {
+              "id": "go-sec-1-1-goroutines",
+              "sectionNumber": "1.1",
+              "title": "M:N Go Scheduler & Stack Growth",
+              "sourceDocument": "Go Key Concepts Guide",
+              "sourcePage": 1,
+              "blocks": [
+                {
+                  "id": "go-blk-1-1-exp",
+                  "blockType": "explanation",
+                  "title": "The GMP Scheduler Engine",
+                  "content": "Go schedules G (Goroutines) onto M (OS Threads) via P (Logical Processors). Goroutine stacks start lightweight at 2KB and dynamically grow or shrink in contiguous memory, allowing millions of concurrent goroutines per process."
+                },
+                {
+                  "id": "go-blk-1-1-code",
+                  "blockType": "code_example",
+                  "title": "Worker Pool with Channels & Context Cancellation",
+                  "codeLanguage": "go",
+                  "content": "package main\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc worker(ctx context.Context, id int, jobs <-chan int, results chan<- int, wg *sync.WaitGroup) {\n\tdefer wg.Done()\n\tfor {\n\t\tselect {\n\t\tcase <-ctx.Done():\n\t\t\treturn\n\t\tcase j, ok := <-jobs:\n\t\t\tif !ok {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tresults <- j * 2\n\t\t}\n\t}\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

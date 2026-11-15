@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Neutral Pipeline / Automation Symbol -->
+    <path
+        android:fillColor="#00897B"
+        android:pathData="M15,50 A10,10 0 1,0 15,30 A10,10 0 1,0 15,50 Z M50,50 A10,10 0 1,0 50,30 A10,10 0 1,0 50,50 Z M85,50 A10,10 0 1,0 85,30 A10,10 0 1,0 85,50 Z" />
+    <path
+        android:fillColor="#00897B"
+        android:pathData="M25,37 L40,37 L40,43 L25,43 Z M60,37 L75,37 L75,43 L60,43 Z" />
+    <path
+        android:fillColor="#00897B"
+        android:pathData="M50,50 A25,25 0 0,1 25,75 L25,81 A31,31 0 0,0 50,50 Z M50,50 A25,25 0 0,0 75,75 L75,81 A31,31 0 0,1 50,50 Z" />
+</vector>

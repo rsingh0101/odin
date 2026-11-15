@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Terraform Prism Cubes -->
+    <path
+        android:fillColor="#844FBA"
+        android:pathData="M15,22 L40,36.5 L40,65.5 L15,51 Z" />
+    <path
+        android:fillColor="#623CE4"
+        android:pathData="M43.5,36.5 L68.5,22 L68.5,51 L43.5,65.5 Z" />
+    <path
+        android:fillColor="#844FBA"
+        android:pathData="M43.5,68.5 L68.5,54 L68.5,83 L43.5,97.5 Z" />
+    <path
+        android:fillColor="#5C4EE5"
+        android:pathData="M72,22 L97,36.5 L97,65.5 L72,51 Z" />
+</vector>

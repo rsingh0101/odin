@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Blue Upper Snake -->
+    <path
+        android:fillColor="#3776AB"
+        android:pathData="M49.5,10 C27,10 28,19.5 28,19.5 L28,29 L50,29 L50,32 L20,32 C10,32 10,44.5 10,44.5 L10,57 C10,65.5 18,65.5 18,65.5 L25,65.5 L25,56 C25,44.5 35.5,44.5 35.5,44.5 L57,44.5 C67.5,44.5 67.5,35 67.5,35 L67.5,19.5 C67.5,10 49.5,10 49.5,10 Z M38,20 C40.2,20 42,21.8 42,24 C42,26.2 40.2,28 38,28 C35.8,28 34,26.2 34,24 C34,21.8 35.8,20 38,20 Z" />
+    <!-- Yellow Lower Snake -->
+    <path
+        android:fillColor="#FFD43B"
+        android:pathData="M50.5,90 C73,90 72,80.5 72,80.5 L72,71 L50,71 L50,68 L80,68 C90,68 90,55.5 90,55.5 L90,43 C90,34.5 82,34.5 82,34.5 L75,34.5 L75,44 C75,55.5 64.5,55.5 64.5,55.5 L43,55.5 C32.5,55.5 32.5,65 32.5,65 L32.5,80.5 C32.5,90 50.5,90 50.5,90 Z M62,80 C59.8,80 58,78.2 58,76 C58,73.8 59.8,72 62,72 C64.2,72 66,73.8 66,76 C66,78.2 64.2,80 62,80 Z" />
+</vector>

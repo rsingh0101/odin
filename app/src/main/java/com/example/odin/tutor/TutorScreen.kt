@@ -48,6 +48,7 @@ import com.example.odin.core.database.DraftConceptEntity
 import com.example.odin.core.model.AiMessage
 import com.example.odin.core.model.AiRequest
 import com.example.odin.core.model.Role
+import com.example.odin.core.database.HandbookRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
@@ -56,6 +57,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -75,6 +77,7 @@ class TutorViewModel @Inject constructor(
     private val router: AiRouter,
     private val chatDao: ChatDao,
     private val curriculumRepository: CurriculumRepository,
+    private val handbookRepository: HandbookRepository,
     private val updatesDao: UpdatesDao
 ) : ViewModel() {
     private val _ui = MutableStateFlow(ChatUi())
@@ -98,18 +101,44 @@ class TutorViewModel @Inject constructor(
 
         job = viewModelScope.launch {
             try {
-                // FTS search for concepts
                 val topConcepts = curriculumRepository.getTopConceptsForQuery(text)
-                val matchedTitles = topConcepts.map { it.title }
-                val notInHandbook = topConcepts.isEmpty()
+                val topSections = handbookRepository.searchSections(text).first().take(3)
+                val topHandbookBlocks = handbookRepository.searchBlocks(text).first().take(4)
+
+                val matchedTitles = mutableListOf<String>()
+                topConcepts.forEach { matchedTitles.add(it.title) }
+                topSections.forEach { matchedTitles.add("${it.sectionNumber} ${it.title}") }
+                topHandbookBlocks.forEach { it.title?.let { t -> matchedTitles.add(t) } }
+
+                val notInHandbook = topConcepts.isEmpty() && topSections.isEmpty() && topHandbookBlocks.isEmpty()
                 val contextText = if (notInHandbook) {
-                    "No relevant handbook concepts found."
+                    "No relevant handbook sections or concepts found."
                 } else {
-                    topConcepts.joinToString("\n\n") { "Concept: ${it.title}\nDetails: ${it.plain}" }
+                    buildString {
+                        if (topConcepts.isNotEmpty()) {
+                            append("Core Concepts:\n")
+                            append(topConcepts.joinToString("\n\n") { "Concept: ${it.title}\nDetails: ${it.plain}" })
+                        }
+                        if (topSections.isNotEmpty()) {
+                            if (isNotEmpty()) append("\n\n")
+                            append("Matched Handbook Sections:\n")
+                            append(topSections.joinToString("\n\n") { "Section ${it.sectionNumber} [${it.title}] (Source Document: ${it.sourceDocument}, Page ${it.sourcePage})" })
+                        }
+                        if (topHandbookBlocks.isNotEmpty()) {
+                            if (isNotEmpty()) append("\n\n")
+                            append("Matched Handbook Learning Content Blocks:\n")
+                            val blockStrings = topHandbookBlocks.map { blk ->
+                                val sec = handbookRepository.getSectionWithBlocksOnce(blk.sectionId)?.section
+                                val refStr = if (sec != null) " (Source Document: ${sec.sourceDocument}, Section ${sec.sectionNumber}, Page ${sec.sourcePage})" else ""
+                                "Block [${blk.blockType}] '${blk.title ?: ""}'$refStr:\n${blk.content}"
+                            }
+                            append(blockStrings.joinToString("\n\n"))
+                        }
+                    }
                 }
 
                 _ui.update { it.copy(
-                    matchedConcepts = matchedTitles,
+                    matchedConcepts = matchedTitles.distinct(),
                     notInHandbook = notInHandbook,
                     canSaveDraft = notInHandbook
                 ) }

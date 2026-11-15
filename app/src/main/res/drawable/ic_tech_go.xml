@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Go Cyan Body / Gopher Shape -->
+    <path
+        android:fillColor="#00ADD8"
+        android:pathData="M20,40 C20,25 32,15 50,15 C68,15 80,25 80,40 L80,70 C80,80 68,85 50,85 C32,85 20,80 20,70 Z" />
+    <!-- White Eyes Base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,28 A10,12 0 1,0 36,52 A10,12 0 1,0 36,28 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M64,28 A10,12 0 1,0 64,52 A10,12 0 1,0 64,28 Z" />
+    <!-- Pupils -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M38,36 A4,5 0 1,0 38,46 A4,5 0 1,0 38,36 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M66,36 A4,5 0 1,0 66,46 A4,5 0 1,0 66,36 Z" />
+    <!-- Snout & Teeth -->
+    <path
+        android:fillColor="#E5C198"
+        android:pathData="M42,48 C42,45 58,45 58,48 C58,54 42,54 42,48 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,52 L54,52 L54,58 L46,58 Z" />
+</vector>
