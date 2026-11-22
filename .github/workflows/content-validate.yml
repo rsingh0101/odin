@@ -1,0 +1,35 @@
+name: Handbook Content Validation
+
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/assets/handbook/**'
+      - 'app/odin-handbook-pack/handbook/**'
+      - 'tools/refresh/**'
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/src/main/assets/handbook/**'
+      - 'app/odin-handbook-pack/handbook/**'
+      - 'tools/refresh/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Content Validation Gate
+        run: |
+          python tools/refresh/refresh.py validate --base-ref origin/main --bot
+
+      - name: Run Refresh Unit Tests
+        run: |
+          python -m unittest discover -s tools/refresh/tests

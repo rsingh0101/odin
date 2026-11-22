@@ -21,7 +21,7 @@
       ],
       "related": [
         "go.zero",
-        "go.modules"
+        "go.stdlib"
       ],
       "check": {
         "q": "How does Go decide if a symbol is exported?",

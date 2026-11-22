@@ -1,0 +1,28 @@
+name: Monthly Content Refresh
+
+on:
+  schedule:
+    - cron: '0 0 28-31 * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (do not open PR)'
+        required: false
+        default: 'true'
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate Baseline Content
+        run: |
+          python tools/refresh/refresh.py validate
+          python -m unittest discover -s tools/refresh/tests

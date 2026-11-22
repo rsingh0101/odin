@@ -18,6 +18,14 @@ Single `:app` Android module containing clean package boundaries:
 - `com.example.odin.tutor` — AI Tutor Compose screens & ViewModels.
 - `com.example.odin.worker` — DailyDoseWorker for feed validation & self-updates.
 
+## Documentation
+Detailed specifications, audit reports, and improvement recommendations are organized in `docs/`:
+- [docs/IMPROVEMENTS.md](file:///C:/Users/ratin/Downloads/odin-android-base/docs/IMPROVEMENTS.md) — Review findings and recommendations.
+- [docs/Requirements.md](file:///C:/Users/ratin/Downloads/odin-android-base/docs/Requirements.md) — Base architecture requirements.
+- [docs/audit_report.artifact.md](file:///C:/Users/ratin/Downloads/odin-android-base/docs/audit_report.artifact.md) — Initial app layout audit report.
+- [docs/README-INTEGRATE.md](file:///C:/Users/ratin/Downloads/odin-android-base/docs/README-INTEGRATE.md) — Layout integration notes.
+
 ## Build & Run
 1. Open in Android Studio.
-2. Build and run the `:app` configuration.
+2. Build and run the `:app` configuration or run `./gradlew testDebugUnitTest assembleDebug`.
+
