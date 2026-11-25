@@ -40,6 +40,8 @@ class CurriculumRepository @Inject constructor(
                     val jsonString = context.assets.open("$handbookDir/$fileName").bufferedReader().use { it.readText() }
                     val root = JSONObject(jsonString)
 
+                    if (!root.has("pack") || !root.has("concepts")) continue
+
                     val stackId = root.getString("pack")
                     val title = root.getString("title")
                     val version = root.getString("version")

@@ -5,7 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -13,17 +13,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.odin.core.database.ChapterWithSections
 import com.example.odin.core.database.HandbookSectionEntity
 import com.example.odin.core.database.PartWithChapters
 import com.example.odin.core.database.SectionWithBlocks
-import com.example.odin.ui.OdinSemanticColors
 import com.example.odin.ui.TechnologyLogo
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HandbookReaderScreen(
     handbookId: String = "aws-handbook",
@@ -48,10 +48,27 @@ fun HandbookReaderScreen(
     val totalSectionCount by viewModel.totalSectionCount.collectAsState()
     val completedSectionCount by viewModel.completedSectionCount.collectAsState()
 
+    var isSearchExpanded by remember { mutableStateOf(false) }
+
+    val orderedSections = remember(parts) {
+        parts.sortedBy { it.part.orderingIndex }
+            .flatMap { part ->
+                part.chapters.sortedBy { it.chapter.orderingIndex }
+                    .flatMap { ch -> ch.sections.sortedBy { it.orderingIndex } }
+            }
+    }
+
     if (selectedSectionWithBlocks != null) {
+        val currentIdx = orderedSections.indexOfFirst { it.id == selectedSectionWithBlocks!!.section.id }
+        val prevSection = orderedSections.getOrNull(currentIdx - 1)
+        val nextSection = orderedSections.getOrNull(currentIdx + 1)
+
         SectionDetailView(
             sectionWithBlocks = selectedSectionWithBlocks!!,
+            prevSection = prevSection,
+            nextSection = nextSection,
             onBack = { viewModel.onSectionSelected(null) },
+            onNavigateSection = { viewModel.onSectionSelected(it) },
             onToggleCompleted = { completed ->
                 viewModel.toggleCompleted(selectedSectionWithBlocks!!.section.id, completed)
             },
@@ -60,102 +77,122 @@ fun HandbookReaderScreen(
             }
         )
     } else {
-        Column(Modifier.fillMaxSize()) {
-            Surface(
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = onBackToLibrary) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                        }
-                        if (handbook != null) {
-                            TechnologyLogo(
-                                technologyId = handbook!!.stackId,
-                                contentDescription = handbook!!.title,
-                                size = 36.dp
-                            )
-                            Spacer(Modifier.width(10.dp))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = handbook?.title ?: "Technical Handbook",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = handbook?.subtitle ?: "Source-faithful offline reference",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    if (totalSectionCount > 0) {
-                        val progressFloat = completedSectionCount.toFloat() / totalSectionCount.toFloat()
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "Progress: $completedSectionCount / $totalSectionCount sections completed",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "${(progressFloat * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = progressFloat,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        )
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { viewModel.onSearchQueryChanged(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search handbook concepts, commands, topics...") },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear")
+        Scaffold(
+            topBar = {
+                Column {
+                    TopAppBar(
+                        navigationIcon = {
+                            IconButton(onClick = onBackToLibrary) {
+                                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                            }
+                        },
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (handbook != null) {
+                                    TechnologyLogo(
+                                        technologyId = handbook!!.stackId,
+                                        contentDescription = handbook!!.title,
+                                        size = 30.dp
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                }
+                                Column {
+                                    Text(
+                                        text = handbook?.title ?: "Technical Handbook",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = handbook?.subtitle ?: "Offline engineering reference",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
+                        actions = {
+                            IconButton(onClick = {
+                                isSearchExpanded = !isSearchExpanded
+                                if (!isSearchExpanded) viewModel.onSearchQueryChanged("")
+                            }) {
+                                Icon(
+                                    imageVector = if (isSearchExpanded) Icons.Default.Close else Icons.Default.Search,
+                                    contentDescription = "Toggle Search"
+                                )
+                            }
+                        }
                     )
+
+                    if (totalSectionCount > 0) {
+                        val progressFloat = (completedSectionCount.toFloat() / totalSectionCount.toFloat()).coerceIn(0f, 1f)
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "$completedSectionCount of $totalSectionCount sections",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${(progressFloat * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            LinearProgressIndicator(
+                                progress = progressFloat,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(visible = isSearchExpanded) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { viewModel.onSearchQueryChanged(it) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            placeholder = { Text("Search concepts, commands, releases...") },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                                        Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
                 }
             }
-
+        ) { innerPadding ->
             if (searchQuery.isNotBlank()) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
                         Text(
-                            text = "Search Results for \"$searchQuery\"",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "Results for \"$searchQuery\"",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -164,20 +201,19 @@ fun HandbookReaderScreen(
                     if (searchSectionResults.isEmpty() && searchBlockResults.isEmpty()) {
                         item {
                             Text(
-                                text = "No matching sections or content blocks found.",
+                                text = "No matching sections or blocks found.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     } else {
-                        items(searchSectionResults) { sec ->
+                        items(searchSectionResults, key = { "sec-${it.id}" }) { sec ->
                             SectionSearchResultCard(
                                 section = sec,
                                 onClick = { viewModel.onSectionSelected(sec.id) }
                             )
                         }
-
-                        items(searchBlockResults) { blk ->
+                        items(searchBlockResults, key = { "blk-${it.id}" }) { blk ->
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -188,12 +224,16 @@ fun HandbookReaderScreen(
                                     Text(
                                         text = blk.title ?: "Content Match",
                                         style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = blk.content,
                                         style = MaterialTheme.typography.bodySmall,
                                         maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -202,22 +242,30 @@ fun HandbookReaderScreen(
                     }
                 }
             } else {
+                val lastReadTitle = remember(lastReadSection, orderedSections) {
+                    orderedSections.find { it.id == lastReadSection?.sectionId }?.let {
+                        "${it.sectionNumber} ${it.title}"
+                    }
+                }
+
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (lastReadSection != null) {
-                        item {
+                    if (lastReadSection != null && lastReadTitle != null) {
+                        item(key = "resume-banner") {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { viewModel.onSectionSelected(lastReadSection!!.sectionId) }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(14.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
@@ -225,28 +273,36 @@ fun HandbookReaderScreen(
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary
                                     )
-                                    Spacer(Modifier.width(8.dp))
-                                    Column {
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
                                         Text(
-                                            text = "Resume Reading",
+                                            text = "RESUME READING",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
-                                            text = "Tap to jump back to section ${lastReadSection!!.sectionId}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            text = lastReadTitle,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
+                                    Icon(
+                                        imageVector = Icons.Default.ChevronRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
                         }
                     }
 
-                    items(parts) { partWithChapters ->
+                    itemsIndexed(parts, key = { _, p -> p.part.id }) { index, partWithChapters ->
                         PartExpandableCard(
                             partWithChapters = partWithChapters,
+                            initiallyExpanded = index == 0,
                             onSectionClick = { secId -> viewModel.onSectionSelected(secId) }
                         )
                     }
@@ -256,43 +312,45 @@ fun HandbookReaderScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SectionDetailView(
     sectionWithBlocks: SectionWithBlocks,
+    prevSection: HandbookSectionEntity?,
+    nextSection: HandbookSectionEntity?,
     onBack: () -> Unit,
+    onNavigateSection: (String) -> Unit,
     onToggleCompleted: (Boolean) -> Unit,
     onToggleBookmarked: (Boolean) -> Unit
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Surface(
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                title = {
+                    Text(
+                        text = "${sectionWithBlocks.section.sectionNumber} ${sectionWithBlocks.section.title}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Text(
-                    text = "Section ${sectionWithBlocks.section.sectionNumber}: ${sectionWithBlocks.section.title}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            )
         }
-
+    ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            item(key = "section-header") {
                 SectionHeaderCard(
                     section = sectionWithBlocks.section,
                     progress = sectionWithBlocks.progress,
@@ -301,8 +359,43 @@ private fun SectionDetailView(
                 )
             }
 
-            items(sectionWithBlocks.blocks.sortedBy { it.orderingIndex }) { block ->
+            items(
+                items = sectionWithBlocks.blocks.sortedBy { it.orderingIndex },
+                key = { it.id }
+            ) { block ->
                 BlockRenderer(block = block)
+            }
+
+            item(key = "section-footer-nav") {
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (prevSection != null) {
+                        OutlinedButton(
+                            onClick = { onNavigateSection(prevSection.id) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Previous", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (nextSection != null) {
+                        Button(
+                            onClick = { onNavigateSection(nextSection.id) },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Next Section", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -311,9 +404,10 @@ private fun SectionDetailView(
 @Composable
 private fun PartExpandableCard(
     partWithChapters: PartWithChapters,
+    initiallyExpanded: Boolean,
     onSectionClick: (String) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(true) }
+    var expanded by remember(partWithChapters.part.id) { mutableStateOf(initiallyExpanded) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -344,7 +438,7 @@ private fun PartExpandableCard(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = partWithChapters.part.title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -359,7 +453,7 @@ private fun PartExpandableCard(
 
                 Icon(
                     imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
+                    contentDescription = if (expanded) "Collapse" else "Expand",
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -367,7 +461,7 @@ private fun PartExpandableCard(
             AnimatedVisibility(visible = expanded) {
                 Column(
                     modifier = Modifier.padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     partWithChapters.chapters.sortedBy { it.chapter.orderingIndex }.forEach { ch ->
                         ChapterItem(
@@ -389,7 +483,7 @@ private fun ChapterItem(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = "${chapterWithSections.chapter.chapterNumber}: ${chapterWithSections.chapter.title}",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -410,13 +504,13 @@ private fun SectionRowItem(
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -425,13 +519,21 @@ private fun SectionRowItem(
                     text = "${section.sectionNumber} ${section.title}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "${section.sourceDocument} • Page ${section.sourcePage}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                val sourceLabel = formatSourceLabel(section.sourceDocument)
+                if (sourceLabel != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = sourceLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Icon(
@@ -462,11 +564,20 @@ private fun SectionSearchResultCard(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
-            Text(
-                text = "Source: ${section.sourceDocument} (Page ${section.sourcePage})",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            val sourceLabel = formatSourceLabel(section.sourceDocument)
+            if (sourceLabel != null) {
+                Text(
+                    text = sourceLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
+}
+
+private fun formatSourceLabel(sourceDocument: String?): String? {
+    val clean = sourceDocument?.trim().orEmpty()
+    if (clean.isEmpty()) return null
+    return clean.removeSuffix(".pdf").replace("-", " ")
 }

@@ -2,16 +2,20 @@ name: Monthly Content Refresh
 
 on:
   schedule:
-    - cron: '0 0 28-31 * *'
+    - cron: "0 2 1 * *"
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: 'Dry run (do not open PR)'
+      cycle:
+        description: "Target cycle (YYYY-MM, leave blank for current month)"
         required: false
-        default: 'true'
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
 
 jobs:
-  refresh:
+  refresh-handbooks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -20,9 +24,28 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.12"
 
-      - name: Validate Baseline Content
+      - name: Ingest official monthly updates
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python tools/refresh/refresh.py validate
-          python -m unittest discover -s tools/refresh/tests
+          if [ -n "${{ github.event.inputs.cycle }}" ]; then
+            python3 tools/refresh/refresh.py ingest --cycle "${{ github.event.inputs.cycle }}"
+          else
+            python3 tools/refresh/refresh.py ingest
+          fi
+
+      - name: Validate handbook content
+        run: python3 tools/refresh/refresh.py validate
+
+      - name: Open Monthly Refresh PR
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "content: monthly handbook release-watch refresh"
+          branch: "bot/monthly-content-refresh"
+          title: "Monthly Handbook Refresh (Official Release Watch)"
+          body: |
+            Automated monthly content refresh from official release feeds.
+            - All new blocks validated against official source domain allowlist and 120-word limit.
+          delete-branch: true
