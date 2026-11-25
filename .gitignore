@@ -102,3 +102,7 @@ fastlane/readme.md
 # Agent Artifacts
 .artifacts/
 
+# Python
+__pycache__/
+*.pyc
+
