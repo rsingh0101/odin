@@ -169,5 +169,74 @@
       ],
       "releaseSources": []
     }
-  }
+  },
+  "schema_version": 1,
+  "cycle": "2026-11",
+  "handbooks": [
+    {
+      "file": "aws_handbook.json",
+      "sha256": "d689f65eb1707d539979eaafee9b5b025558c40a24ad439999fa6de9374a8e7b",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "cicd_handbook.json",
+      "sha256": "957feab6c6b0c9d78e72465da39eccb17a4e0e40bf334d2f735173d666066bbe",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "gcp_handbook_odin_ready.json",
+      "sha256": "937e1a1f833309d05018d7bd6d838688488cf2ddcc9e69bca4df0e2a627a4e72",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "git_expertise_handbook_odin_ready.json",
+      "sha256": "c43d349b229f6cfc46d968737cd54bd9e99d923d84a659176ab0393673363481",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "go_handbook.json",
+      "sha256": "252d8415c8476205af9c18a515e130e8351e40fb5abc198504edd27c5df64f33",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "java_handbook.json",
+      "sha256": "10ec3ae455e0ec39213620860ee55e762f3043c2a4cf650d2a9d3898a8766693",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "kubernetes_handbook_odin_ready.json",
+      "sha256": "009ed58b47ebabb5fc411a8a1d202641fc24ff48ae2a196f7ab641467e5e4741",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "linux_handbook.json",
+      "sha256": "3a809a0dcdf00088ca3437392208b4e6cbb1431aaf223e68916444149050c712",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "networking_handbook_odin_ready.json",
+      "sha256": "d9763e8a974de34cc862a0f3cb353c15ebecc0736f5183236de7c38eab22fb37",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "python_handbook.json",
+      "sha256": "123d0426197ddb286e509923d26fd118385e523a12888cf9989246f54cdd2c75",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "rust_handbook.json",
+      "sha256": "87611e36665ea5158e7a1b3ab4c16a2e459d4324949c3f7df0230000117e9751",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "security_handbook.json",
+      "sha256": "6fae18966fa69b5e1792187401eb8e1bd3f8da5d71bdbeb766e45e204be84768",
+      "updated_at": "2026-11-25T17:36:15Z"
+    },
+    {
+      "file": "terraform_handbook.json",
+      "sha256": "cf23277c559aa6fc556409b13442bee13552b3a4d2f7d887f1f9f9d3e4054da6",
+      "updated_at": "2026-11-25T17:36:15Z"
+    }
+  ]
 }

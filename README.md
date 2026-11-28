@@ -11,12 +11,12 @@ Odin is a handbook-first, offline-ready DevOps and cloud engineering companion.
 
 ## Architecture & Layout
 Single `:app` Android module containing clean package boundaries:
-- `com.example.odin.database` — Room local DB, DAOs, entities, and pack importer.
-- `com.example.odin.datastore` — SettingsStore with Android Keystore API key encryption.
-- `com.example.odin.ai` — Swappable AI providers (Gemini, OpenAI compat, Router).
-- `com.example.odin.library` — Handbook Compose screens & ViewModels.
-- `com.example.odin.tutor` — AI Tutor Compose screens & ViewModels.
-- `com.example.odin.worker` — DailyDoseWorker for feed validation & self-updates.
+- `io.github.rsingh0101.odin.database` — Room local DB, DAOs, entities, and pack importer.
+- `io.github.rsingh0101.odin.datastore` — SettingsStore with Android Keystore API key encryption.
+- `io.github.rsingh0101.odin.ai` — Swappable AI providers (Gemini, OpenAI compat, Router).
+- `io.github.rsingh0101.odin.library` — Handbook Compose screens & ViewModels.
+- `io.github.rsingh0101.odin.tutor` — AI Tutor Compose screens & ViewModels.
+- `io.github.rsingh0101.odin.worker` — DailyDoseWorker for feed validation & self-updates.
 
 ## Documentation
 Detailed specifications, audit reports, and improvement recommendations are organized in `docs/`:

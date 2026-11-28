@@ -1,0 +1,1 @@
+package io.github.rsingh0101.odin.core.model

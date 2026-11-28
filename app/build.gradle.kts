@@ -6,21 +6,34 @@ plugins {
 }
 
 android {
-    namespace = "com.example.odin"
-    compileSdk = 34
+    namespace = "io.github.rsingh0101.odin"
+    compileSdk = 36
+    signingConfigs {
+        val keystoreFile = System.getenv("KEYSTORE_FILE")
+        if (keystoreFile != null) {
+            create("release") {
+                storeFile = file(keystoreFile)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
 
     defaultConfig {
-        applicationId = "com.example.odin"
+        applicationId = "io.github.rsingh0101.odin"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = (project.findProperty("versionCode") as? String)?.toInt() ?: 2
+        versionName = (project.findProperty("versionName") as? String) ?: "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

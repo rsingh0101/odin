@@ -1,7 +1,7 @@
 import json
 import os
 
-files = ['go_handbook.json', 'linux_handbook.json', 'go.json', 'linux.json']
+files = ['go_handbook.json', 'linux_handbook.json']
 base_dir = os.path.join('app', 'src', 'main', 'assets', 'handbook')
 
 for fname in files:

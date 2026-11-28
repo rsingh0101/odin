@@ -8,6 +8,7 @@ Odin Handbook Monthly Refresh & Validation Pipeline.
 import argparse
 import datetime
 import glob
+import hashlib
 import json
 import os
 import re
@@ -271,6 +272,74 @@ def validate_handbook_file(fpath: str, strict: bool = False) -> tuple[list[str],
     return errors, warnings
 
 
+def validate_all(target_dir: str, strict: bool = False) -> tuple[list[str], list[str]]:
+    all_errors, all_warnings = [], []
+    if not os.path.exists(target_dir):
+        return all_errors, all_warnings
+    for fpath in sorted(glob.glob(os.path.join(target_dir, "*.json"))):
+        if os.path.basename(fpath) == "manifest.json":
+            continue
+        errs, warns = validate_handbook_file(fpath, strict=strict)
+        all_errors.extend(errs)
+        all_warnings.extend(warns)
+    return all_errors, all_warnings
+
+
+def generate_or_update_manifest(cycle: str):
+    manifest_path = os.path.join(ASSETS_DIR, "manifest.json")
+    existing_data = {}
+    if os.path.exists(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                existing_data = json.load(f)
+        except Exception as exc:
+            print(f" [WARN] Could not parse existing manifest.json: {exc}", file=sys.stderr)
+
+    existing_handbooks = {}
+    for item in existing_data.get("handbooks", []):
+        if isinstance(item, dict) and "file" in item:
+            existing_handbooks[item["file"]] = item
+
+    now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    handbook_files = sorted(glob.glob(os.path.join(ASSETS_DIR, "*.json")))
+    new_handbooks = []
+
+    for fpath in handbook_files:
+        fname = os.path.basename(fpath)
+        if fname == "manifest.json":
+            continue
+
+        with open(fpath, "rb") as f:
+            content_bytes = f.read()
+        sha256_hex = hashlib.sha256(content_bytes).hexdigest()
+
+        prev_entry = existing_handbooks.get(fname, {})
+        prev_sha = prev_entry.get("sha256")
+        prev_updated_at = prev_entry.get("updated_at")
+
+        if prev_sha == sha256_hex and prev_updated_at:
+            updated_at = prev_updated_at
+        else:
+            updated_at = now_iso
+
+        new_handbooks.append({
+            "file": fname,
+            "sha256": sha256_hex,
+            "updated_at": updated_at
+        })
+
+    existing_data["schema_version"] = existing_data.get("schema_version", 1)
+    existing_data["cycle"] = cycle
+    existing_data["handbooks"] = new_handbooks
+
+    with open(manifest_path, "w", encoding="utf-8") as f:
+        json.dump(existing_data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    print(f" [OK] Updated {manifest_path} with schema_version={existing_data['schema_version']}, cycle={cycle}, {len(new_handbooks)} handbooks.")
+
+
 def run_ingest(args):
     cycle = args.cycle or datetime.date.today().strftime("%Y-%m")
     print(f"Ingesting official updates for cycle {cycle}...")
@@ -297,19 +366,21 @@ def run_ingest(args):
         total_added += added
         print(f" [OK] {domain}: added {added} new Release Watch block(s) to {os.path.basename(hpath)}")
 
+    if not args.dry_run:
+        generate_or_update_manifest(cycle)
+
     print(f"\nIngest complete. Total new blocks added: {total_added}")
+
+
+def run_manifest(args):
+    cycle = args.cycle or datetime.date.today().strftime("%Y-%m")
+    print(f"Generating manifest for cycle {cycle}...")
+    generate_or_update_manifest(cycle)
 
 
 def run_validate(args):
     print(f"Validating canonical handbook assets in {ASSETS_DIR}...")
-    all_errors, all_warnings = [], []
-
-    for fpath in sorted(glob.glob(os.path.join(ASSETS_DIR, "*.json"))):
-        if os.path.basename(fpath) == "manifest.json":
-            continue
-        errs, warns = validate_handbook_file(fpath, strict=args.strict)
-        all_errors.extend(errs)
-        all_warnings.extend(warns)
+    all_errors, all_warnings = validate_all(ASSETS_DIR, strict=args.strict)
 
     if all_warnings:
         print("\nWarnings:")
@@ -335,12 +406,17 @@ def main():
     p_ingest.add_argument("--cycle", help="Target cycle in YYYY-MM format (default: current month)")
     p_ingest.add_argument("--dry-run", action="store_true", help="Preview updates without writing files")
 
+    p_man = sub.add_parser("manifest", help="Generate or update manifest.json with sha256 checksums")
+    p_man.add_argument("--cycle", help="Target cycle in YYYY-MM format (default: current month)")
+
     p_val = sub.add_parser("validate", help="Validate handbook JSON files")
     p_val.add_argument("--strict", action="store_true", help="Warn on legacy blocks missing source_url")
 
     args = parser.parse_args()
     if args.command == "ingest":
         run_ingest(args)
+    elif args.command == "manifest":
+        run_manifest(args)
     elif args.command == "validate" or len(sys.argv) == 1:
         run_validate(args)
     else:
