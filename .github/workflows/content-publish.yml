@@ -1,0 +1,40 @@
+name: Content Publish
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/src/main/assets/handbook/**'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Update manifest checksums and validate content
+        run: |
+          python tools/refresh/refresh.py manifest
+          python tools/refresh/refresh.py validate
+
+      - name: Run Refresh Unit Tests
+        run: |
+          python -m unittest discover -s tools/refresh/tests
+
+      - name: Sync handbooks to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          aws s3 sync app/src/main/assets/handbook/ s3://${R2_BUCKET}/ --endpoint-url ${R2_ENDPOINT}
