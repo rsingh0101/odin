@@ -28,7 +28,7 @@ jobs:
 
       - name: Run Content Validation Gate
         run: |
-          python tools/refresh/refresh.py validate --base-ref origin/main --bot
+          python3 tools/refresh/refresh.py validate
 
       - name: Run Refresh Unit Tests
         run: |
