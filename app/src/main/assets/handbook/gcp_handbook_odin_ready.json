@@ -706,7 +706,7 @@
                   "id": "gcp-blk-1-6-9",
                   "blockType": "comparison",
                   "title": "Database selection",
-                  "content": "Use Cloud SQL for conventional relational workloads, Spanner for globally scalable relational transactions, Firestore for document-centric applications, Bigtable for high-scale key/range access and BigQuery for analytics. Select by consistency, query shape, scale, latency and operational model\u2014not product popularity."
+                  "content": "Use Cloud SQL for conventional relational workloads, Spanner for globally scalable relational transactions, Firestore for document-centric applications, Bigtable for high-scale key/range access and BigQuery for analytics. Select by consistency, query shape, scale, latency and operational model—not product popularity."
                 }
               ]
             },
@@ -1224,10 +1224,72 @@
                   "content": "Before launch verify: project and billing ownership; least-privilege IAM; API enablement; region and failure-domain plan; non-overlapping IP ranges; secrets and key lifecycle; backups and tested restore; quotas; autoscaling limits; dashboards and actionable alerts; SLOs and runbooks; deployment rollback; cost budgets and ownership labels."
                 }
               ]
+            },
+            {
+              "id": "sec-release-watch-gcp",
+              "title": "Release Watch",
+              "blocks": [
+                {
+                  "id": "rw-2026-12-november-24-2026",
+                  "type": "release_watch",
+                  "title": "November 24, 2026",
+                  "content": "Apigee hybrid Announcement v1.15.11 On November 24, 2026, we released an updated version of the Apigee hybrid software, v1.15.11. For information about upgrading, see Upgrading Apigee hybrid to v1.15.11 . For information about new installations, see The big picture . Note: Before upgrading to v1.15.11, you must upgrade to v1.15.10 first. As part of the phased migration from ApigeeRedis to ApigeeValkey , v1.15.11 changes the default value of ao.args.valkeyBackend to true . During the apigee-operator upgrade, v1.15.11 verifies that ApigeeRedis was upgraded through v1.15.10. For more information, see Upgrading Apigee hybrid . Note: This is...",
+                  "source_name": "GCP Release Notes",
+                  "source_url": "https://docs.cloud.google.com/release-notes#November_24_2026",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-november-25-2026",
+                  "type": "release_watch",
+                  "title": "November 25, 2026",
+                  "content": "BigQuery Feature You can use cross-cloud connections to query data in AWS, Azure, and Salesforce Data 360 from all BigQuery regions with more feature availability than standard connections that use BigQuery Omni. This feature is generally available (GA). Deprecated The BigQuery Storage API v1beta1 is deprecated and will be shut down on August 31, 2027. Key milestone dates: Nov 20, 2026: Access to the BigQuery Storage API v1beta1 is restricted to projects that recorded active usage between March 1, 2026, and August 31, 2026. August 31, 2027: The BigQuery Storage API v1beta1 will be fully...",
+                  "source_name": "GCP Release Notes",
+                  "source_url": "https://docs.cloud.google.com/release-notes#November_25_2026",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-november-26-2026",
+                  "type": "release_watch",
+                  "title": "November 26, 2026",
+                  "content": "Managed Service for Apache Airflow Feature Agentic upgrade check is available in Managed Airflow. Before upgrading your environment, you can run an upgrade check in the Google Cloud console to ask Managed Airflow Agent what changes your DAGs require to work with a selected Airflow build or image version. Issue Airflow tasks that use Apache Beam Java operators ( BeamRunJavaPipelineOperator and DataflowCreateJavaJobOperator ) can stop responding or deadlock when the JAVA_TOOL_OPTIONS environment variable is set on Airflow workers as part of the CVE-2026-114938 mitigation. Starting November 25, 2026, Managed Airflow no longer automatically sets JAVA_TOOL_OPTIONS...",
+                  "source_name": "GCP Release Notes",
+                  "source_url": "https://docs.cloud.google.com/release-notes#November_26_2026",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-november-27-2026",
+                  "type": "release_watch",
+                  "title": "November 27, 2026",
+                  "content": "Google Cloud Contact Center as a Service Announcement Google Cloud CCaaS 6.38 We've released version 6.38 of Google Cloud CCaaS. The timing of the update to your instance depends on the deployment schedule that you have chosen. For more information, see Deployment schedules . Fixed This release addresses the following issues: Fixed an issue where agents became stuck in an assigned chat state without the ability to send or receive messages following a rapid reactivation of an inactivity-dismissed session. Fixed an issue where high call volumes in queues with no available agents caused system instability...",
+                  "source_name": "GCP Release Notes",
+                  "source_url": "https://docs.cloud.google.com/release-notes#November_27_2026",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-november-30-2026",
+                  "type": "release_watch",
+                  "title": "November 30, 2026",
+                  "content": "Agent Platform Workbench Deprecated End of support for Python 3.10 (legacy) Agent Platform Workbench images Python 3.10 (legacy) Agent Platform Workbench images will reach end of support on December 15, 2026. After this date, the following image families stop receiving new versions, security updates (CVEs), and bug fixes: workbench-instances (Debian 11, Python 3.10) VM image workbench-container (Python 3.10) custom container base image workbench-container-slim (Python 3.10) custom container base image Existing instances continue to run, and you can still create an instance from a specific image name in these families, but this isn't recommended. To continue...",
+                  "source_name": "GCP Release Notes",
+                  "source_url": "https://docs.cloud.google.com/release-notes#November_30_2026",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                }
+              ]
             }
           ]
         }
       ]
     }
-  ]
+  ],
+  "last_refreshed_cycle": "2026-12"
 }
