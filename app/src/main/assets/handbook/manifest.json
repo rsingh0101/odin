@@ -171,12 +171,12 @@
     }
   },
   "schema_version": 1,
-  "cycle": "2026-11",
+  "cycle": "2026-12",
   "handbooks": [
     {
       "file": "aws_handbook.json",
-      "sha256": "d689f65eb1707d539979eaafee9b5b025558c40a24ad439999fa6de9374a8e7b",
-      "updated_at": "2026-11-25T17:36:15Z"
+      "sha256": "7e38fa7d89e88a758cc653ec7100abbfb656e7f2b8f5767998506ddca5ad7f28",
+      "updated_at": "2026-12-01T18:48:08Z"
     },
     {
       "file": "cicd_handbook.json",
@@ -185,8 +185,8 @@
     },
     {
       "file": "gcp_handbook_odin_ready.json",
-      "sha256": "937e1a1f833309d05018d7bd6d838688488cf2ddcc9e69bca4df0e2a627a4e72",
-      "updated_at": "2026-11-25T17:36:15Z"
+      "sha256": "4d269d4a94a432953a856ebb5c960dec1542b89b0152004c74e2f200aa1a8083",
+      "updated_at": "2026-12-01T18:48:08Z"
     },
     {
       "file": "git_expertise_handbook_odin_ready.json",

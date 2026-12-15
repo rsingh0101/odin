@@ -209,10 +209,72 @@
                   "metadataJson": "{\"question\": \"How do you isolate whether high latency is coming from ALB or target ECS tasks?\", \"answer\": \"Check ALB access logs for target_processing_time vs response_processing_time vs request_processing_time. If target_processing_time is high, the backend container/DB is slow. If request_processing_time is high, client upload is slow. If response_processing_time is high, client download is bottlenecked.\"}"
                 }
               ]
+            },
+            {
+              "id": "sec-release-watch-aws",
+              "title": "Release Watch",
+              "blocks": [
+                {
+                  "id": "rw-2026-12-aws-agent-registry-now-includes-",
+                  "type": "release_watch",
+                  "title": "AWS Agent Registry now includes fleet view for centralized agent governance",
+                  "content": "AWS Agent Registry now includes new capabilities for fleet view, which gives platform administrators one view of every agent running across their AWS organization, with risk signals, one-click quarantine and discovery policies. Registry already finds agents automatically on AgentCore runtime, as well as AgentCore gateway. Fleet view adds agents on Amazon Quick, Amazon EKS and AWS DevOps Agent. To declare an EKS agent, teams add a reserved label to its deployment. Through an integration with AWS Continuum, Registry can also show shadow agents on Amazon EKS, which are workloads that act like agents but were...",
+                  "source_name": "AWS What's New",
+                  "source_url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-agent-registry-fleet-view-governance/",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-claude-managed-agents-for-amazon",
+                  "type": "release_watch",
+                  "title": "Claude Managed Agents for Amazon Bedrock is now available in preview",
+                  "content": "Claude Managed Agents for Amazon Bedrock as a fully managed service that AWS operates, so you run Claude agents inside the AWS environment you already trust. Anthropic built Claude Managed Agents and tunes it for Claude, so tool calls, context handling, and retries match how the model behaves. You can build long-running autonomous Claude agents that plan, write and run code, call tools, and work through long, multi-step tasks, with your agentic input and output data kept within AWS and access governed by the AWS identities and permissions you already use.&nbsp; With Claude Managed Agents,...",
+                  "source_name": "AWS What's New",
+                  "source_url": "https://aws.amazon.com/about-aws/whats-new/2026/12/claude-managed-agents-amazon-bedrock-preview/",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-introducing-aws-continuum-for-so",
+                  "type": "release_watch",
+                  "title": "Introducing AWS Continuum for software supply chain (Preview)",
+                  "content": "Today, AWS announces the preview of AWS Continuum for software supply chain, a capability of AWS Continuum that helps protect developers and AI agents from supply chain attacks, so teams can build on open source with confidence. Its blocking capability is now available in public preview and checks open-source packages and MCP servers before they are installed, blocking those identified as malicious. As developers and AI coding agents adopt open source quickly, vetting each package by hand is hard to scale. Continuum for software supply chain uses a behavioral detection engine that keeps the block...",
+                  "source_name": "AWS What's New",
+                  "source_url": "https://aws.amazon.com/about-aws/whats-new/2026/12/continuum-software-supply-chain-preview/",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-announcing-aws-assurance-an-ai-p",
+                  "type": "release_watch",
+                  "title": "Announcing AWS Assurance, an AI-powered compliance service for continuous monitoring and audit readiness",
+                  "content": "Today, AWS announces the general availability of AWS Assurance, an AI-powered compliance service that removes the manual toil of evidence collection and helps governance, risk, and compliance (GRC) teams stay audit-ready. AWS Assurance continuously discovers resources across your AWS environment, collects evidence, and maps it to 15+ regulatory frameworks, including SOC 2, PCI DSS, NIST 800-53, and FedRAMP, across 4,000+ controls. You can also bring your own custom frameworks. It natively scans 600+ AWS resources including AI agents built on Amazon Bedrock AgentCore, helping your AI workloads stay compliant as they scale. Every finding is...",
+                  "source_name": "AWS What's New",
+                  "source_url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-assurance-ga/",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                },
+                {
+                  "id": "rw-2026-12-amazon-bedrock-agentcore-harness",
+                  "type": "release_watch",
+                  "title": "Amazon Bedrock AgentCore harness now supports Amazon Ergo",
+                  "content": "Today, the managed agent harness in AgentCore supports Ergo from Amazon, on Bedrock. Ergo is a fast, cost effective open weight reasoning model built for software engineering and agentic work. Developers can set amazon.ergo-1.0 as a harness default or switch to it for a single invocation, even mid-session, and the conversation keeps its context with no change to agent logic. The harness calls Ergo through the Amazon Bedrock Converse API, using a cross-Region inference profile. Set the model ID to the profile ID, us.amazon.ergo-1.0 for US Geo or global.amazon.ergo-1.0 for Global, in the Bedrock model...",
+                  "source_name": "AWS What's New",
+                  "source_url": "https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-harness-amazon-ergo/",
+                  "published_at": "2026-12-01",
+                  "verified_at": "2026-12-01",
+                  "cycle_id": "2026-12"
+                }
+              ]
             }
           ]
         }
       ]
     }
-  ]
+  ],
+  "last_refreshed_cycle": "2026-12"
 }
