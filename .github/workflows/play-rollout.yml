@@ -1,0 +1,93 @@
+name: Manage Production Rollout
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Action for an existing production release
+        type: choice
+        default: advance
+        required: true
+        options:
+          - advance
+          - halt
+          - resume
+          - complete
+      version_code:
+        description: Exact version code of the release already on the production track
+        type: string
+        required: true
+      rollout_percent:
+        description: New percentage for advance or resume (1–99)
+        type: number
+        default: 25
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: odin-production-rollout
+  cancel-in-progress: false
+
+jobs:
+  manage:
+    name: Update existing production rollout
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Google Play API client
+        run: python -m pip install --disable-pip-version-check "google-api-python-client>=2,<3" "google-auth>=2,<3"
+
+      - name: Validate rollout request
+        env:
+          ACTION: ${{ inputs.action }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "version_code must be a positive integer"; exit 1; }
+          if [[ "$ACTION" == "advance" || "$ACTION" == "resume" ]]; then
+            [[ "$ROLLOUT_PERCENT" =~ ^([1-9]|[1-9][0-9])$ ]] || {
+              echo "rollout_percent must be between 1 and 99"
+              exit 1
+            }
+          fi
+
+      - name: Apply production rollout change
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_PACKAGE_NAME: io.github.rsingh0101.odin
+          PLAY_VERSION_CODE: ${{ inputs.version_code }}
+          PLAY_ROLLOUT_ACTION: ${{ inputs.action }}
+          PLAY_ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
+        run: python tools/play/manage_rollout.py
+
+      - name: Record rollout operation
+        env:
+          ACTION: ${{ inputs.action }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          ROLLOUT_PERCENT: ${{ inputs.rollout_percent }}
+        run: |
+          {
+            echo "## Production rollout operation committed"
+            echo ""
+            echo "- Action: \`$ACTION\`"
+            echo "- Version code: \`$VERSION_CODE\`"
+            if [[ "$ACTION" == "advance" || "$ACTION" == "resume" ]]; then
+              echo "- User fraction: \`$ROLLOUT_PERCENT%\`"
+            fi
+            echo "- Package: \`io.github.rsingh0101.odin\`"
+          } >> "$GITHUB_STEP_SUMMARY"

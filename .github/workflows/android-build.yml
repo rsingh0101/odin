@@ -1,30 +1,134 @@
-name: Android CI Build & Unit Tests
+name: Android CI, Smoke Test & Evidence
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  verify:
+    name: Build, test and capture evidence
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
           cache: gradle
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-      - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest
+      - name: Validate handbook assets
+        run: python3 tools/refresh/refresh.py validate
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+      - name: Run automation unit tests
+        run: |
+          python -m unittest discover -s tools/refresh/tests -v
+          python -m unittest discover -s tools/play/tests -v
+
+      - name: Run Android unit tests, lint and build
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+
+      - name: Generate build metadata
+        if: always()
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import re
+          import os
+          from pathlib import Path
+
+          gradle = Path("app/build.gradle.kts").read_text(encoding="utf-8")
+          def pick(pattern):
+              match = re.search(pattern, gradle)
+              return match.group(1) if match else None
+
+          output = Path("app/build/evidence")
+          output.mkdir(parents=True, exist_ok=True)
+          data = {
+              "applicationId": pick(r'applicationId\s*=\s*"([^"]+)"'),
+              "defaultVersionCode": pick(r'versionCode\s*=.*?\?:\s*(\d+)'),
+              "defaultVersionName": pick(r'versionName\s*=.*?\?:\s*"([^"]+)"'),
+              "minSdk": pick(r'minSdk\s*=\s*(\d+)'),
+              "targetSdk": pick(r'targetSdk\s*=\s*(\d+)'),
+              "compileSdk": pick(r'compileSdk\s*=\s*(\d+)'),
+              "commit": os.getenv("GITHUB_SHA"),
+              "ref": os.getenv("GITHUB_REF"),
+              "repository": os.getenv("GITHUB_REPOSITORY"),
+              "runId": os.getenv("GITHUB_RUN_ID"),
+              "runNumber": os.getenv("GITHUB_RUN_NUMBER"),
+              "runUrl": f'{os.getenv("GITHUB_SERVER_URL")}/{os.getenv("GITHUB_REPOSITORY")}/actions/runs/{os.getenv("GITHUB_RUN_ID")}',
+              "capturedAtUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          }
+          (output / "build-metadata.json").write_text(
+              json.dumps(data, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Emulator startup smoke test and screenshot
+        if: success()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            mkdir -p app/build/evidence/screenshots
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n io.github.rsingh0101.odin/.MainActivity
+            sleep 12
+            adb shell pidof -s io.github.rsingh0101.odin
+            adb exec-out screencap -p > app/build/evidence/screenshots/main-screen.png
+            adb logcat -d -v threadtime > app/build/evidence/logcat.txt
+
+      - name: Capture emulator diagnostics
+        if: always()
+        run: |
+          mkdir -p app/build/evidence
+          adb devices -l > app/build/evidence/adb-devices.txt 2>&1 || true
+          adb logcat -d -v threadtime > app/build/evidence/logcat-finally.txt 2>&1 || true
+
+      - name: Upload Android evidence bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: odin-android-evidence-${{ github.run_number }}-${{ github.sha }}
+          path: |
+            app/build/evidence/**
+            app/build/outputs/apk/debug/*.apk
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+            app/build/reports/lint-results-debug.*
+          if-no-files-found: warn
+          retention-days: 30

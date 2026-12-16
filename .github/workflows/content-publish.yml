@@ -8,6 +8,9 @@ on:
       - 'app/src/main/assets/handbook/**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -26,10 +29,37 @@ jobs:
           python tools/refresh/refresh.py validate
 
       - name: Run Refresh Unit Tests
+        run: python -m unittest discover -s tools/refresh/tests -v
+
+      - name: Check optional Cloudflare R2 configuration
+        id: r2-config
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        shell: bash
         run: |
-          python -m unittest discover -s tools/refresh/tests
+          set -euo pipefail
+          values=("$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" "$R2_ENDPOINT" "$R2_BUCKET")
+          present=0
+          missing=0
+          for value in "${values[@]}"; do
+            if [[ -n "$value" ]]; then present=$((present + 1)); else missing=$((missing + 1)); fi
+          done
+
+          if [[ "$present" -eq 0 ]]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::R2 credentials are not configured; validated handbook assets will not be synced."
+          elif [[ "$missing" -gt 0 ]]; then
+            echo "::error::R2 configuration is incomplete. Set all four R2 secrets or leave all four empty."
+            exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Sync handbooks to Cloudflare R2
+        if: steps.r2-config.outputs.enabled == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -37,4 +67,5 @@ jobs:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
-          aws s3 sync app/src/main/assets/handbook/ s3://${R2_BUCKET}/ --endpoint-url ${R2_ENDPOINT}
+          set -euo pipefail
+          aws s3 sync app/src/main/assets/handbook/ "s3://${R2_BUCKET}/" --endpoint-url "$R2_ENDPOINT"
