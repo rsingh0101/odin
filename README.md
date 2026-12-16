@@ -6,10 +6,10 @@
 
 *Your pocket reference for Linux, Git, Kubernetes, AWS, GCP and more. No signal required.*
 
-[![CI](https://github.com/rsingh0101/odin-android-base/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rsingh0101/odin-android-base/actions/workflows/ci.yml)
-[![Release](https://github.com/rsingh0101/odin-android-base/actions/workflows/release.yml/badge.svg)](https://github.com/rsingh0101/odin-android-base/actions/workflows/release.yml)
-[![Latest release](https://img.shields.io/github/v/release/rsingh0101/odin-android-base?include_prereleases&logo=github&label=release&color=blueviolet)](https://github.com/rsingh0101/odin-android-base/releases)
-[![Last commit](https://img.shields.io/github/last-commit/rsingh0101/odin-android-base?logo=git&logoColor=white)](https://github.com/rsingh0101/odin-android-base/commits/main)
+[![Android CI](https://github.com/rsingh0101/odin/actions/workflows/android-build.yml/badge.svg?branch=main)](https://github.com/rsingh0101/odin/actions/workflows/android-build.yml)
+[![Play Release](https://github.com/rsingh0101/odin/actions/workflows/play-release.yml/badge.svg)](https://github.com/rsingh0101/odin/actions/workflows/play-release.yml)
+[![Latest release](https://img.shields.io/github/v/release/rsingh0101/odin?include_prereleases&logo=github&label=release&color=blueviolet)](https://github.com/rsingh0101/odin/releases)
+[![Last commit](https://img.shields.io/github/last-commit/rsingh0101/odin?logo=git&logoColor=white)](https://github.com/rsingh0101/odin/commits/main)
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
@@ -57,15 +57,19 @@ flowchart LR
 ## 🚀 Build & Run
 
 ```bash
-# Run unit tests and build the debug APK
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
 Or open the project in Android Studio and run the `:app` configuration.
 
-## 📖 Documentation
+## 📦 CI, evidence and Play Store releases
 
-Specs, audit reports and recommendations live in [`docs/`](docs/):
+- Pull requests and pushes to `main` run Android tests, lint and an emulator startup smoke test.
+- Every CI run uploads an evidence artifact containing build metadata, test reports, lint output, a debug APK, emulator screenshot and Logcat.
+- Play releases are manually dispatched from GitHub Actions. Internal/testing tracks can be published directly; production publication and staged-rollout changes are gated by the `production` GitHub Environment.
+- See [Play Store automation setup](docs/PLAY_STORE_AUTOMATION.md) for required service-account permissions, signing secrets and release procedures.
+
+## 📖 Documentation
 
 - [Improvements](docs/IMPROVEMENTS.md): review findings and recommendations
 - [Requirements](docs/Requirements.md): base architecture requirements
